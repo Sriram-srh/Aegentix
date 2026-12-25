@@ -1,0 +1,300 @@
+# AEGENTIX Operations Guide
+
+How to configure, run, test, and operate AEGENTIX locally (native processes or Docker
+Compose), plus troubleshooting and a production-readiness checklist.
+
+## 1. Prerequisites
+
+| Component | Version used for verification | Notes |
+|---|---|---|
+| Python | 3.14.2 (requires ≥ 3.11) | Backend runtime and tests |
+| Node.js / npm | 24.12.0 / 11.6.2 (Node ≥ 20) | Frontend build and tests |
+| PostgreSQL | 17.6 (≥ 14) | Main database and (by default) LangGraph checkpoints |
+| Ollama | 0.40.19 with `llama3.2:1b` | Optional for tests; required for real model answers |
+| Git Bash (Windows) | optional | To run `scripts/*.sh` |
+| Docker | not installed in the verification environment | Compose files are provided but not executed there |
+
+No paid API or cloud service is required.
+
+## 2. Configuration
+
+Copy `.env.example` to `.env` at the repository root and set real values. The backend loads
+`.env` from `backend/.env` or `../.env` (the root). Docker Compose reads the root `.env`.
+
+| Variable | Default | Description |
+|---|---|---|
+| `POSTGRES_DB` / `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_PORT` | `aegentix` / `aegentix` / – / `5432` | Used by Docker Compose `db` and the in-container backend URL |
+| `DATABASE_URL` | `postgresql+psycopg://aegentix:change-me@localhost:5432/aegentix` | SQLAlchemy URL (native development) |
+| `MIGRATION_DATABASE_URL` | empty (falls back to `DATABASE_URL`) | Optional separate role/URL for Alembic |
+| `JWT_SECRET_KEY` | – (**required**, ≥ 32 chars) | Signs access tokens; generate with `python -c "import secrets; print(secrets.token_urlsafe(48))"` |
+| `JWT_ALGORITHM` | `HS256` | `HS256`/`HS384`/`HS512` |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | `30` | JWT/cookie lifetime (5–240) |
+| `COOKIE_SECURE` | `false` | Force `Secure` cookies (also true in `ENVIRONMENT=production`) |
+| `COOKIE_SAMESITE` | `strict` | `strict`/`lax`/`none` |
+| `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Exact allowed origins; also used for the CSRF `Origin` check |
+| `ENVIRONMENT` | `development` | `development`/`test`/`production`; production hides `/docs` and forces secure cookies |
+| `LOG_LEVEL` | `INFO` | Root log level |
+| `LLM_PROVIDER` | `ollama` | Only `ollama` is implemented |
+| `OLLAMA_BASE_URL` | `http://127.0.0.1:11434` | Compose default for the backend is `http://host.docker.internal:11434` |
+| `OLLAMA_MODEL` | `llama3.2:1b` | Pull with `ollama pull llama3.2:1b` |
+| `LLM_TIMEOUT_SECONDS` | `120` | Model call timeout |
+| `LLM_TEMPERATURE` / `LLM_MAX_TOKENS` | `0.0` / `512` | Deterministic, bounded generation |
+| `APPROVAL_TTL_MINUTES` | `30` | Approval validity window (1–1440) |
+| `AGENT_MAX_ITERATIONS` | `6` | Max LLM/tool loop iterations (1–20) |
+| `TOOL_TIMEOUT_SECONDS` | `10` | Tool execution timeout setting |
+| `CHAT_REQUEST_MAX_CHARS` | `4000` | Max chat message length (100–20000) |
+| `RECORD_TITLE_MAX` / `RECORD_CONTENT_MAX` / `RECORD_CATEGORY_MAX` | `200` / `20000` / `100` | Runtime record bounds |
+| `CHECKPOINT_BACKEND` | `auto` | `auto` → PostgreSQL for postgres URLs, else SQLite (`checkpoint_sqlite_path` default `backend/data/checkpoints.sqlite3`) |
+| `RATE_LIMIT_ENABLED` | `true` | Master switch for the in-memory limiter |
+| `RATE_LIMIT_WINDOW_SECONDS` | `60` | Sliding window |
+| `RATE_LIMIT_AUTH_PER_MINUTE` | `20` | Per client IP (login/register) |
+| `RATE_LIMIT_AGENT_PER_MINUTE` | `30` | Per user (chat) |
+| `RATE_LIMIT_APPROVALS_PER_MINUTE` | `30` | Per user (approve/reject) |
+| `RATE_LIMIT_DEFAULT_PER_MINUTE` | `120` | Per user (admin mutations) |
+| `SEED_ON_STARTUP` | `true` | Idempotent seeding of tools + knowledge on app startup |
+| `AUTO_SETUP_CHECKPOINTER` | `true` | Create checkpoint tables on startup / first use |
+
+Optional low-level settings not in `.env.example`: `DB_ECHO`, `COOKIE_NAME`,
+`CSRF_COOKIE_NAME`, `CSRF_HEADER_NAME`, `CHECKPOINT_SQLITE_PATH`, `SQLITE_TESTING`.
+
+**Never commit `.env`.** `.gitignore` excludes it and all `.env.*` except `.env.example`.
+
+## 3. Native local development
+
+### 3.1 Database setup
+
+Create a database and a role (or use a superuser for local dev):
+
+```sql
+CREATE ROLE aegentix LOGIN PASSWORD 'choose-a-local-password';
+CREATE DATABASE aegentix OWNER aegentix;
+```
+
+Set `DATABASE_URL=postgresql+psycopg://aegentix:<password>@localhost:5432/aegentix` in `.env`.
+
+> **Least-privilege production option:** create a dedicated migration role that owns the
+> schema, and an application role `aegentix_app` with only `SELECT, INSERT, UPDATE, DELETE` on
+> application tables (`SELECT, INSERT` on `audit_logs`). Migration `0002_audit_append_only`
+> detects an existing `aegentix_app` role and reduces its `audit_logs` privileges accordingly.
+> Run Alembic with the owner role via `MIGRATION_DATABASE_URL`; the app runs with
+> `DATABASE_URL` for `aegentix_app`.
+
+### 3.2 Backend install (PowerShell, from the repository root)
+
+```powershell
+cd backend
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+cd ..
+```
+
+On Linux/macOS use `python3 -m venv .venv`, `.venv/bin/python -m pip install -r requirements-dev.txt`.
+
+### 3.3 Migrate, seed, create the first administrator
+
+```powershell
+.\scripts\seed.ps1           # alembic upgrade head + python -m app.cli seed
+
+cd backend
+.\.venv\Scripts\python.exe -m app.cli create-admin --username admin --email admin@example.com
+# interactive hidden password prompt (or pipe one line with --password-stdin)
+```
+
+Bash equivalents: `./scripts/seed.sh`, then the same `python -m app.cli create-admin ...`.
+Public `/auth/register` only creates `VIEWER` accounts; role changes happen in the Users page
+or by another admin.
+
+### 3.4 Optional local model
+
+```powershell
+ollama serve                  # if not already running
+ollama pull llama3.2:1b
+```
+
+Without Ollama the backend still starts and health-checks fine; chat requests fail cleanly
+with `LLM_UNAVAILABLE` ("The AI model is currently unavailable"). Tests never need Ollama.
+
+### 3.5 Run
+
+```powershell
+.\scripts\dev.ps1             # backend uvicorn --reload on 127.0.0.1:8000 + Vite on localhost:5173
+```
+
+Manual:
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe -m uvicorn app.asgi:app --host 127.0.0.1 --port 8000 --reload
+# second terminal
+cd frontend
+npm run dev                   # http://localhost:5173, /api proxied to 127.0.0.1:8000
+```
+
+Open `http://localhost:5173`. The API is also reachable directly at
+`http://127.0.0.1:8000/api/v1` (docs at `/docs` outside production). Always use
+`http://localhost:5173` (or `127.0.0.1:5173`) for cookie sessions so `Origin` matches
+`CORS_ORIGINS`.
+
+### 3.6 CLI commands
+
+Run from `backend/` with the virtual environment:
+
+| Command | Purpose |
+|---|---|
+| `python -m app.cli seed` | Idempotently insert missing tools and 6 shared knowledge articles; never overwrites an admin's tool enable/disable toggle |
+| `python -m app.cli create-admin --username U --email E` | Provision an ADMIN (prompts for password; `--password-stdin` for pipes; `--password` discouraged) |
+| `python -m app.cli expire-approvals` | Expire overdue pending/approved requests, set their executions to `EXPIRED`, and write audit events. Also happens lazily on approval endpoints; schedule if you need prompt expiry without traffic |
+
+## 4. Tests
+
+### 4.1 Backend
+
+The suite requires PostgreSQL and a dedicated test database. Default URL:
+`postgresql+psycopg://postgres@127.0.0.1:55432/aegentix_test` (portable cluster used during
+development). Override with `AEGENTIX_TEST_DATABASE_URL`; the URL must point to PostgreSQL and
+the role must be able to bypass audit triggers during fixture cleanup (a superuser is).
+
+```sql
+CREATE DATABASE aegentix_test;
+```
+
+```powershell
+.\scripts\test-backend.ps1                 # ruff check app tests + full pytest suite
+.\scripts\test-backend.ps1 -NoLint tests\unit tests\security -q
+.\scripts\test-backend.ps1 tests\integration\test_approvals.py -q
+```
+
+```bash
+./scripts/test-backend.sh                  # bash equivalent
+./scripts/test-backend.sh --no-lint tests/unit -q
+```
+
+Direct: `cd backend; .\.venv\Scripts\python.exe -m pytest -q` and
+`.\.venv\Scripts\ruff.exe check app tests`.
+
+Verified result at hand-off: **176 passed** (unit, integration, security) and Ruff clean.
+Fixtures run `alembic upgrade head` once per session, then truncate/reseed tables before every
+test (`db`, `client`, `make_client`, `user_factory`, `runtime`, `fake_llm` fixtures). Tests use
+`FakeLLMProvider` and never call Ollama or any network service.
+
+### 4.2 Frontend
+
+```powershell
+cd frontend
+npm install
+npm run lint
+npm run test            # Vitest + React Testing Library
+npm run build           # tsc -b && vite build
+npx playwright install chromium
+npm run test:e2e        # Playwright, API mocked with page.route (no backend required)
+```
+
+Or from the root: `.\scripts\test-e2e.ps1` / `./scripts/test-e2e.sh`. See
+`frontend/README.md` (if present) and the final hand-off notes for the exact results recorded
+in the delivery environment.
+
+## 5. Docker Compose (authored, not execution-verified here)
+
+Docker was not installed in the environment where this MVP was finished, so treat the compose
+stack as **reviewed configuration that still needs a first `docker compose up --build` run on a
+machine with Docker**.
+
+```bash
+cp .env.example .env        # set real POSTGRES_PASSWORD, JWT_SECRET_KEY, etc.
+docker compose up --build -d
+docker compose ps
+```
+
+Topology:
+
+* `db` — `postgres:17-alpine`, named volume `aegentix_postgres_data`, bound to `127.0.0.1`.
+* `backend` — `backend/Dockerfile` (non-root user, runtime requirements only). Command:
+  `alembic upgrade head && exec uvicorn app.asgi:app --host 0.0.0.0 --port 8000`. The DB URL
+  is rewritten inside the container to `psycopg://…@db:5432/…`; `OLLAMA_BASE_URL` defaults to
+  `http://host.docker.internal:11434` via `extra_hosts`.
+* `frontend` — `frontend/Dockerfile` (multi-stage Node build → nginx 1.27 alpine) serving the
+  SPA on `http://localhost:5173`, with `/api/` proxied to `backend:8000` (same-origin cookies).
+
+After the first start create an administrator:
+
+```bash
+docker compose exec backend python -m app.cli create-admin --username admin --email admin@example.com
+```
+
+Useful commands: `docker compose logs -f backend`, `docker compose exec backend python -m app.cli seed`,
+`docker compose down` (keeps the volume) / `docker compose down -v` (deletes data).
+
+## 6. Configuration of the frontend build
+
+`frontend/` is a static Vite build. The API base is relative (`/api/v1`), so the same build
+works behind the Vite dev proxy (native) and behind nginx (Docker). No secrets are compiled
+into the bundle; the access token is stored only in an HttpOnly cookie.
+
+## 7. Routine operations
+
+| Task | How |
+|---|---|
+| Health check | `GET /api/v1/health` → `200 {"status":"ok",...}` when DB reachable; `503` otherwise. Container images use this for `HEALTHCHECK` / compose health checks |
+| Schema migrations | `alembic upgrade head` (scripts call it); create new revisions with `alembic revision --autogenerate -m "..."` |
+| Seed data | Startup (`SEED_ON_STARTUP=true`) and `scripts/seed.*` / `python -m app.cli seed`; idempotent |
+| Expire overdue approvals | Lazy on approval endpoints + `python -m app.cli expire-approvals` (cron/Task Scheduler every few minutes if needed) |
+| Backup | `pg_dump` the database (includes records, executions, approvals, audit and LangGraph checkpoints when using the PostgreSQL checkpointer) |
+| Restore | Restore into an empty database, run `alembic upgrade head`, then start the backend |
+| Logs | stdout/stderr from uvicorn (structured log lines); `LOG_LEVEL` controls verbosity; no secrets are logged |
+| Change a role / deactivate a user | Admin UI or `PATCH /api/v1/users/{id}`; effective on the user's next request |
+| Enable `delete_record` | Admin UI/tools page or `PATCH /api/v1/tools/{id} {"is_enabled": true}`; audited |
+| Change model | Set `OLLAMA_MODEL` (and pull it with `ollama pull <model>`), restart backend |
+| Rotate JWT secret | Change `JWT_SECRET_KEY` and restart; all sessions are invalidated and users must log in again |
+| Rate limits | Tune `RATE_LIMIT_*` env vars; keep `RATE_LIMIT_ENABLED=true` outside tests |
+
+### Audit immutability note
+
+The database triggers added by migration `0002_audit_append_only` reject any `UPDATE`,
+`DELETE` or `TRUNCATE` on `audit_logs`, even from the application role. Only a superuser who
+explicitly disables the triggers (or drops them via a migration) can alter history — that is
+the intended tamper resistance. Database superuser credentials must therefore be protected
+and never used by the application (`DATABASE_URL` should use `aegentix_app` /
+`MIGRATION_DATABASE_URL` the owner role).
+
+## 8. Troubleshooting
+
+| Symptom | Cause / fix |
+|---|---|
+| `ValidationError: jwt_secret_key` on startup | `JWT_SECRET_KEY` missing or shorter than 32 characters. Copy `.env.example` to `.env` and set it |
+| Backend exits with `connection refused` to PostgreSQL | Database not running or `DATABASE_URL` wrong; verify with `pg_isready` |
+| `alembic upgrade head` fails with permission errors | Use a role that owns the schema or set `MIGRATION_DATABASE_URL` to the migration role |
+| Browser requests fail with `403 CSRF_VALIDATION_FAILED` | Frontend must call the API via `http://localhost:5173` (Vite/nginx proxy) so `Origin` is in `CORS_ORIGINS`; the CSRF token from login/`/auth/me` must be sent in `X-CSRF-Token`. Refreshing after login re-syncs it |
+| CORS error in the browser console | Add your frontend origin (scheme + host + port, no trailing slash, no wildcard) to `CORS_ORIGINS` |
+| `401 INVALID_TOKEN` / `TOKEN_EXPIRED` right after login | Cookies are `Secure` while using plain HTTP (`ENVIRONMENT=production` or `COOKIE_SECURE=true`); use HTTPS or disable `COOKIE_SECURE` for local HTTP |
+| Chat returns `FAILED` with `LLM_UNAVAILABLE` | Ollama not running, wrong `OLLAMA_BASE_URL`, or model not pulled (`ollama pull llama3.2:1b`) |
+| Chat returns `FAILED` with `LLM_INVALID_OUTPUT` | The model did not follow the JSON decision schema; try the configured 1B model or a larger one via `OLLAMA_MODEL`; deterministic checks remain in force |
+| `delete_record` proposal blocked with `TOOL_DISABLED` | Expected by default. An ADMIN enables it on the Tools page (or `PATCH /api/v1/tools/{id}`) before it can create approval requests |
+| Approval returns `409 APPROVAL_EXPIRED` | TTL (`APPROVAL_TTL_MINUTES`, default 30) elapsed; ask the user to resubmit |
+| `429 RATE_LIMITED` with `Retry-After` | Hit configured per-IP/per-user limits; wait, or tune `RATE_LIMIT_*` for local demos |
+| Backend test suite exits with "requires a PostgreSQL test database" | Set `AEGENTIX_TEST_DATABASE_URL` to a reachable PostgreSQL test database |
+| Test cleanup fails with `insufficient_privilege` on `audit_logs` | Test DB role cannot bypass triggers for `TRUNCATE`; use a superuser test role |
+| `relation "checkpoints" does not exist` | Checkpointer setup failed or was disabled; keep `AUTO_SETUP_CHECKPOINTER=true` and ensure DB permissions allow DDL for the PostgreSQL checkpointer |
+| Windows `alembic` stderr shown in red by PowerShell | Harmless logging; scripts use `$ErrorActionPreference='Continue'` and check exit codes |
+| Docker not available locally | Use the native development path (section 3); no container runtime is required for the MVP |
+
+## 9. Production readiness checklist
+
+Before exposing an internet-facing deployment:
+
+1. Set `ENVIRONMENT=production` (disables `/docs`, forces `Secure` cookies), serve the
+   frontend and `/api` behind HTTPS on a single origin with a TLS terminator (HSTS and any
+   CSP belong at the proxy; add a strict `Content-Security-Policy` there).
+2. Generate unique high-entropy `JWT_SECRET_KEY` and DB passwords; store them in a secret
+   manager, not in a committed file.
+3. Run the app as the least-privilege `aegentix_app` role; run migrations with a separate role.
+   Restrict network access to PostgreSQL.
+4. Move rate limiting to Redis or an edge proxy and run a single backend worker (or add shared
+   coordination + shared rate-limit store) — see `docs/security.md` §13.
+5. Schedule `python -m app.cli expire-approvals` periodically.
+6. Back up PostgreSQL (including checkpoint tables) and test restore.
+7. Verify the Docker image builds and the compose stack passes a real smoke test on a host
+   with Docker; it has not been executed in the delivery environment.
+8. Add monitoring/alerting on `GET /api/v1/health`, 5xx rates and `409/403` spikes, and ship
+   logs to a central store.
+9. Re-review the known MVP limitations in `docs/security.md` §13 and schedule items such as
+   token revocation, password reset/MFA and an external audit archive as needed.

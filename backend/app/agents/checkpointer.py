@@ -68,7 +68,8 @@ def create_checkpointer(settings: Settings) -> CheckpointerHandle:
         context = PostgresSaver.from_conn_string(conninfo)
         saver = context.__enter__()
         try:
-            saver.setup()
+            if settings.auto_setup_checkpointer:
+                saver.setup()
         except Exception:
             context.__exit__(None, None, None)
             raise
@@ -87,7 +88,8 @@ def create_checkpointer(settings: Settings) -> CheckpointerHandle:
         conn.execute("PRAGMA journal_mode=WAL")
         conn.execute("PRAGMA busy_timeout=5000")
         saver = SqliteSaver(conn)
-        saver.setup()
+        if settings.auto_setup_checkpointer:
+            saver.setup()
     except Exception:
         conn.close()
         raise

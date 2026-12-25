@@ -1,0 +1,19 @@
+# Keep the build context small and free of secrets/local state.
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.env
+.env.*
+!.env.example
+tests/
+*.db
+*.sqlite
+*.sqlite3
+*.log
+.local/
+Dockerfile
+.dockerignore
