@@ -1,0 +1,29 @@
+{
+  "skills": {
+    "clerk-backend-api": {
+      "commit": "2daa3320d35ce7093159b0abbd7bef37fd2da871",
+      "computedHash": "c75f2815bb1cee223bb52ceab19a693775d0d038c7e53b2ca8a02168bdd8b103",
+      "installMode": "copy",
+      "skillPath": "skills/clerk-backend-api/SKILL.md",
+      "source": "clerk/skills",
+      "sourceType": "github"
+    },
+    "design-taste-frontend": {
+      "commit": "bada7b70eb0c0f0d59ebfeac5c3022d54646b0eb",
+      "computedHash": "885144af31d84c86a175239f5afed5a1873440fb5238efd2c8ea100b48f9d445",
+      "installMode": "copy",
+      "skillPath": "skills/taste-skill/SKILL.md",
+      "source": "Leonxlnx/taste-skill",
+      "sourceType": "github"
+    },
+    "find-security-vulnerabilities-in-code": {
+      "commit": "1435efc26a73d0fcf7f8f2e572c610980716d71d",
+      "computedHash": "d9ea567e93b8add3991b0c43c1b9f3ea604c6c53e0f88ef4bcec3be9e616efac",
+      "installMode": "copy",
+      "skillPath": "skills/find-security-vulnerabilities-in-code/SKILL.md",
+      "source": "usestrix/strix",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
