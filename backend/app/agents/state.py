@@ -20,6 +20,8 @@ class AgentState(TypedDict, total=False):
     history: list[dict[str, str]]
 
     iteration: int
+    # Bounded one-shot retry after a recoverable validation/not-found failure.
+    recovery_attempts: int
     # In-progress LLM proposal for the current iteration.
     proposed_tool: dict[str, Any] | None
     # Deterministic policy outcome for the proposal.

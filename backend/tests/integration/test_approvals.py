@@ -344,10 +344,18 @@ class TestApprovalExecution:
         rows = db_tools(runtime, search["execution_id"])
         assert rows[0].result == {"records": [], "count": 0}
 
-        fake_llm.enqueue(tool_call("get_record_details", {"record_id": record_id}))
+        fake_llm.enqueue(
+            tool_call("get_record_details", {"record_id": record_id}),
+            final("No active record with that ID was found in your records."),
+        )
         details = _chat(team.bob, "Show the deleted record").json()
-        assert details["status"] == "FAILED"
-        assert details["error_code"] == "RECORD_NOT_FOUND"
+        assert details["status"] == "COMPLETED", details
+        assert details["error_code"] is None
+        assert details["response"] == "No active record with that ID was found in your records."
+        detail_rows = db_tools(runtime, details["execution_id"])
+        assert len(detail_rows) == 1
+        assert detail_rows[0].status == ToolExecutionStatus.FAILED
+        assert detail_rows[0].error_code == "RECORD_NOT_FOUND"
 
     def test_admin_can_review_and_request_body_cannot_alter_payload(
         self, team: Team, runtime: Runtime, fake_llm: FakeLLMProvider

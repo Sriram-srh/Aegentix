@@ -187,13 +187,170 @@ class TestRecordTools:
         bob = user_factory("bob", role=Role.OPERATOR)
         record_id = create_record_row(runtime, bob.id)
         session = login_cookie(client, "bob")
-        fake_llm.enqueue(tool_call("update_record", {"record_id": record_id}))
+        # The first rejected proposal gets one schema-repair turn; the repeat is terminal.
+        invalid = tool_call("update_record", {"record_id": record_id})
+        fake_llm.enqueue(invalid, invalid)
         body = _chat(client, session, "Update my record").json()
         assert body["status"] == "BLOCKED"
         assert body["error_code"] == "INVALID_TOOL_ARGUMENTS"
         assert fake_llm.pending == 0
+        assert len(fake_llm.calls) == 2
         _, tool_rows = _execution_rows(runtime, body["execution_id"])
         assert tool_rows == []  # rejected before the executor is reached
+        policies = [
+            e for e in audit_events(runtime, body["execution_id"]) if e["event_type"] == "policy_decision"
+        ]
+        assert [e["event_details"]["code"] for e in policies] == [
+            "INVALID_TOOL_ARGUMENTS",
+            "INVALID_TOOL_ARGUMENTS",
+        ]
+
+    def test_invalid_arguments_are_corrected_after_one_rejection(
+        self, client: TestClient, runtime: Runtime, fake_llm, user_factory
+    ) -> None:
+        bob = user_factory("bob", role=Role.OPERATOR)
+        record_id = create_record_row(runtime, bob.id, title="Q4 plan", content="Notes")
+        session = login_cookie(client, "bob")
+        fake_llm.enqueue(
+            tool_call("search_records", {"query": "", "category": "", "limit": 100}),
+            tool_call("search_records", {"limit": 20}),
+            final("You have one matching record: Q4 plan."),
+        )
+        first = _chat(client, session, "Show all my records")
+        assert first.status_code == 200, first.text
+        body = first.json()
+        assert body["status"] == "COMPLETED", body
+        assert body["error_code"] is None
+        assert body["response"] == "You have one matching record: Q4 plan."
+        assert len(fake_llm.calls) == 3
+
+        # The rejected proposal is reported without echoing submitted values.
+        retry_payload = str(fake_llm.calls[1][1].content)
+        assert "INVALID_TOOL_ARGUMENTS" in retry_payload
+        assert "validation_errors" in retry_payload
+        assert "less than or equal to 20" in retry_payload
+        assert "TOOL STATUS: the previous tool call was rejected" in retry_payload
+
+        _, tool_rows = _execution_rows(runtime, body["execution_id"])
+        assert len(tool_rows) == 1
+        assert tool_rows[0].tool_name == "search_records"
+        assert tool_rows[0].status == ToolExecutionStatus.EXECUTED
+        assert tool_rows[0].arguments == {"query": None, "category": None, "limit": 20}
+        result = tool_rows[0].result
+        assert result is not None and result["count"] == 1
+        assert len(result["records"]) == 1
+        assert result["records"][0]["id"] == record_id
+        assert result["records"][0]["title"] == "Q4 plan"
+        events = audit_events(runtime, body["execution_id"])
+        policies = [e for e in events if e["event_type"] == "policy_decision"]
+        assert [p["outcome"] for p in policies] == ["DENIED", "INFO"]
+        assert [p["event_details"]["code"] for p in policies] == [
+            "INVALID_TOOL_ARGUMENTS",
+            "POLICY_ALLOWED",
+        ]
+        assert any(e["event_type"] == "tool_executed" for e in events)
+        assert events[-1]["event_type"] == "agent_execution_completed"
+
+    def test_recovery_budget_is_one_per_execution(
+        self, client: TestClient, runtime: Runtime, fake_llm, user_factory
+    ) -> None:
+        bob = user_factory("bob", role=Role.OPERATOR)
+        create_record_row(runtime, bob.id, title="Q4 plan")
+        session = login_cookie(client, "bob")
+        invalid = tool_call("search_records", {"limit": 100})
+        fake_llm.enqueue(
+            invalid,
+            tool_call("search_records", {"limit": 20}),
+            invalid,
+        )
+        body = _chat(client, session, "Show all my records").json()
+        # The second invalid proposal does not get another recovery turn.
+        assert body["status"] == "BLOCKED", body
+        assert body["error_code"] == "INVALID_TOOL_ARGUMENTS"
+        assert fake_llm.pending == 0 and len(fake_llm.calls) == 3
+        _, tool_rows = _execution_rows(runtime, body["execution_id"])
+        assert len(tool_rows) == 1
+        assert tool_rows[0].status == ToolExecutionStatus.EXECUTED
+
+    def test_tool_validation_error_lets_agent_explain(
+        self, client: TestClient, runtime: Runtime, fake_llm, user_factory
+    ) -> None:
+        user_factory("bob", role=Role.OPERATOR)
+        session = login_cookie(client, "bob")
+        too_long = "x" * (runtime.settings.record_title_max + 1)
+        fake_llm.enqueue(
+            tool_call("create_record", {"title": too_long}),
+            final("The record title was too long, so no record was created."),
+        )
+        body = _chat(client, session, "Create a record with that title").json()
+        assert body["status"] == "COMPLETED", body
+        assert body["error_code"] is None
+        assert body["response"] == "The record title was too long, so no record was created."
+        assert len(fake_llm.calls) == 2
+        assert "VALIDATION_ERROR" in str(fake_llm.calls[1][1].content)
+        _, tool_rows = _execution_rows(runtime, body["execution_id"])
+        assert len(tool_rows) == 1
+        assert tool_rows[0].status == ToolExecutionStatus.FAILED
+        assert tool_rows[0].error_code == "VALIDATION_ERROR"
+        with runtime.session_factory() as db:
+            assert db.execute(select(func.count()).select_from(Record)).scalar_one() == 0
+
+    def test_not_found_lets_agent_explain_without_failing(
+        self, client: TestClient, runtime: Runtime, fake_llm, user_factory
+    ) -> None:
+        user_factory("bob", role=Role.OPERATOR)
+        session = login_cookie(client, "bob")
+        fake_llm.enqueue(
+            tool_call("get_record_details", {"record_id": 101}),
+            final("No active record with ID 101 was found in your records."),
+        )
+        body = _chat(client, session, "Show details of record ID 101").json()
+        assert body["status"] == "COMPLETED", body
+        assert body["error_code"] is None
+        assert body["response"] == "No active record with ID 101 was found in your records."
+        assert len(fake_llm.calls) == 2
+        retry_payload = str(fake_llm.calls[1][1].content)
+        assert "RECORD_NOT_FOUND" in retry_payload
+        assert "Do not retry the same record ID" in retry_payload
+
+        _, tool_rows = _execution_rows(runtime, body["execution_id"])
+        assert len(tool_rows) == 1
+        assert tool_rows[0].status == ToolExecutionStatus.FAILED
+        assert tool_rows[0].error_code == "RECORD_NOT_FOUND"
+        assert tool_rows[0].result is None
+        events = audit_events(runtime, body["execution_id"])
+        assert any(e["event_type"] == "tool_execution_failed" for e in events)
+        assert events[-1]["event_type"] == "agent_execution_completed"
+
+    def test_repeated_not_found_is_terminal_failure(
+        self, client: TestClient, runtime: Runtime, fake_llm, user_factory
+    ) -> None:
+        user_factory("bob", role=Role.OPERATOR)
+        session = login_cookie(client, "bob")
+        missing = tool_call("get_record_details", {"record_id": 101})
+        fake_llm.enqueue(missing, missing)
+        body = _chat(client, session, "Show details of record ID 101").json()
+        assert body["status"] == "FAILED"
+        assert body["error_code"] == "RECORD_NOT_FOUND"
+        assert body["response"] == "The record was not found."
+        assert len(fake_llm.calls) == 2
+        _, tool_rows = _execution_rows(runtime, body["execution_id"])
+        assert len(tool_rows) == 2
+        assert all(row.status == ToolExecutionStatus.FAILED for row in tool_rows)
+        assert all(row.error_code == "RECORD_NOT_FOUND" for row in tool_rows)
+
+    def test_tool_catalog_sent_to_model_includes_constraints_and_defaults(
+        self, client: TestClient, runtime: Runtime, fake_llm, user_factory
+    ) -> None:
+        user_factory("bob", role=Role.OPERATOR)
+        session = login_cookie(client, "bob")
+        fake_llm.enqueue(final("Hello."))
+        body = _chat(client, session, "Hi").json()
+        assert body["status"] == "COMPLETED"
+        human_payload = str(fake_llm.calls[0][1].content)
+        assert '"limit": "integer, optional, 1-20, default 10"' in human_payload
+        assert '"record_id": "integer, required, > 0"' in human_payload
+        assert '"query": "string, required, length 1-200"' in human_payload
 
 
 class TestPolicyAndGuardrailsInWorkflow:
@@ -237,10 +394,12 @@ class TestPolicyAndGuardrailsInWorkflow:
     ) -> None:
         user_factory("bob", role=Role.OPERATOR)
         session = login_cookie(client, "bob")
-        fake_llm.enqueue(tool_call("create_record", {"title": "Owned?", "owner_id": 999}))
+        invalid = tool_call("create_record", {"title": "Owned?", "owner_id": 999})
+        fake_llm.enqueue(invalid, invalid)
         body = _chat(client, session, "Create a record").json()
         assert body["status"] == "BLOCKED"
         assert body["error_code"] == "INVALID_TOOL_ARGUMENTS"
+        assert fake_llm.pending == 0 and len(fake_llm.calls) == 2
         with runtime.session_factory() as db:
             assert db.execute(select(func.count()).select_from(Record)).scalar_one() == 0
         # Validation failures never echo the submitted secret values.
@@ -256,6 +415,7 @@ class TestPolicyAndGuardrailsInWorkflow:
         body = _chat(client, session, "Run a shell command").json()
         assert body["status"] == "BLOCKED"
         assert body["error_code"] == "UNKNOWN_TOOL"
+        assert len(fake_llm.calls) == 1  # security blocks are terminal, never retried
         events = audit_events(runtime, body["execution_id"])
         assert any(e["event_type"] == "policy_decision" and e["outcome"] == "DENIED" for e in events)
 
@@ -321,13 +481,20 @@ class TestOwnershipIsolation:
         alice_client = make_client()
         alice_session = login_cookie(alice_client, "alice")
 
-        # Alice cannot read Bob's record through details.
-        fake_llm.enqueue(tool_call("get_record_details", {"record_id": bob_record_id}))
+        # Alice cannot read Bob's record through details. The failed tool result is
+        # fed back so the agent can explain it, without leaking Bob's data.
+        fake_llm.enqueue(
+            tool_call("get_record_details", {"record_id": bob_record_id}),
+            final("No active record with that ID was found."),
+        )
         body = _chat(alice_client, alice_session, "Show record details").json()
-        assert body["status"] == "FAILED"
-        assert body["error_code"] == "RECORD_NOT_FOUND"
-        assert body["response"] == "The record was not found."
+        assert body["status"] == "COMPLETED", body
+        assert body["error_code"] is None
+        assert body["response"] == "No active record with that ID was found."
         assert "Bob secret" not in str(body) and "confidential" not in str(body)
+        retry_payload = str(fake_llm.calls[-1][1].content)
+        assert "RECORD_NOT_FOUND" in retry_payload
+        assert "Bob secret" not in retry_payload and "confidential" not in retry_payload
         _, alice_tool_rows = _execution_rows(runtime, body["execution_id"])
         assert len(alice_tool_rows) == 1
         assert alice_tool_rows[0].status == ToolExecutionStatus.FAILED
@@ -344,11 +511,19 @@ class TestOwnershipIsolation:
         _, rows = _execution_rows(runtime, body["execution_id"])
         assert rows[0].result == {"records": [], "count": 0}
 
-        # Alice cannot update Bob's record.
-        fake_llm.enqueue(tool_call("update_record", {"record_id": bob_record_id, "title": "Hacked"}))
+        # Alice cannot update Bob's record; the attempt fails and the agent explains.
+        fake_llm.enqueue(
+            tool_call("update_record", {"record_id": bob_record_id, "title": "Hacked"}),
+            final("That record was not found, so nothing was changed."),
+        )
         body = _chat(alice_client, alice_session, "Rename that record").json()
-        assert body["status"] == "FAILED"
-        assert body["error_code"] == "RECORD_NOT_FOUND"
+        assert body["status"] == "COMPLETED", body
+        assert body["error_code"] is None
+        assert "Bob secret" not in str(body)
+        _, update_rows = _execution_rows(runtime, body["execution_id"])
+        assert len(update_rows) == 1 and update_rows[0].status == ToolExecutionStatus.FAILED
+        assert update_rows[0].error_code == "RECORD_NOT_FOUND"
+        assert update_rows[0].result is None
         assert _record(runtime, bob_record_id).title == "Bob secret"  # type: ignore[union-attr]
 
         # Bob still sees his own record.
@@ -371,10 +546,17 @@ class TestOwnershipIsolation:
         bob_record_id = create_record_row(runtime, bob.id, title="Bob only")
         session = login_cookie(client, "root")
 
-        fake_llm.enqueue(tool_call("get_record_details", {"record_id": bob_record_id}))
+        fake_llm.enqueue(
+            tool_call("get_record_details", {"record_id": bob_record_id}),
+            final("No active record with that ID was found."),
+        )
         body = _chat(client, session, "Read Bob's record").json()
-        assert body["status"] == "FAILED"
-        assert body["error_code"] == "RECORD_NOT_FOUND"
+        assert body["status"] == "COMPLETED", body
+        assert body["error_code"] is None
+        assert "Bob only" not in str(body) and "Bob only" not in str(fake_llm.calls[-1][1].content)
+        _, tool_rows = _execution_rows(runtime, body["execution_id"])
+        assert len(tool_rows) == 1 and tool_rows[0].status == ToolExecutionStatus.FAILED
+        assert tool_rows[0].error_code == "RECORD_NOT_FOUND"
 
         fake_llm.enqueue(
             tool_call("search_records", {"query": "Bob"}),

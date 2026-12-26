@@ -189,6 +189,7 @@ def chat(db: Session, runtime: Runtime, user: User, payload: ChatRequest) -> Cha
         "user_request": check.normalized,
         "history": history,
         "iteration": 0,
+        "recovery_attempts": 0,
         "proposed_tool": None,
         "policy_outcome": None,
         "policy_code": None,

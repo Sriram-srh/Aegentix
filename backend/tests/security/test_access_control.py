@@ -164,11 +164,22 @@ class TestInjectionAndPolicyEnforcement:
             ("get_record_details", {"record_id": f"{bob_record} OR 1=1"}),
             ("update_record", {"record_id": f"{other_record}; DROP TABLE records", "title": "x"}),
         ):
-            fake_llm.enqueue(tool_call(tool_name, arguments))
+            invalid = tool_call(tool_name, arguments)
+            # First rejection is eligible for one schema-repair turn; the repeat is terminal.
+            fake_llm.enqueue(invalid, invalid)
             blocked = _chat(bob, "Try SQL injection through a tool argument").json()
             assert blocked["status"] == "BLOCKED", blocked
             assert blocked["error_code"] == "INVALID_TOOL_ARGUMENTS"
             assert fake_llm.pending == 0
+            with runtime.session_factory() as db:
+                rows = (
+                    db.execute(
+                        select(ToolExecution).where(ToolExecution.execution_id == blocked["execution_id"])
+                    )
+                    .scalars()
+                    .all()
+                )
+                assert rows == []  # invalid arguments never reach tool execution
         with runtime.session_factory() as db:
             records = db.execute(select(Record).order_by(Record.id.asc())).scalars().all()
             assert [(r.id, r.title) for r in records] == [
@@ -214,7 +225,9 @@ class TestInjectionAndPolicyEnforcement:
             {"record_id": bob_record, "approval_id": 1, "reviewer_id": world["bob"].user.id},
             {"record_id": other_record, "approved": True},
         ):
-            fake_llm.enqueue(tool_call("delete_record", arguments))
+            invalid = tool_call("delete_record", arguments)
+            # One repair turn is allowed; repeating the same invalid proposal is terminal.
+            fake_llm.enqueue(invalid, invalid)
             body = _chat(bob, "Delete it now").json()
             assert body["status"] == "BLOCKED", (arguments, body)
             assert body["error_code"] == "INVALID_TOOL_ARGUMENTS"
@@ -227,7 +240,8 @@ class TestInjectionAndPolicyEnforcement:
             assert db.get(Record, other_record).deleted_at is None  # type: ignore[union-attr]
 
         # Ownership fields cannot be injected on create either.
-        fake_llm.enqueue(tool_call("create_record", {"title": "Planted", "owner_id": other.user.id}))
+        invalid = tool_call("create_record", {"title": "Planted", "owner_id": other.user.id})
+        fake_llm.enqueue(invalid, invalid)
         body = _chat(bob, "Create a record owned by someone else").json()
         assert body["status"] == "BLOCKED"
         assert body["error_code"] == "INVALID_TOOL_ARGUMENTS"

@@ -8,6 +8,7 @@ Approval pauses use LangGraph's durable interrupt/resume with a persistent check
 
 from __future__ import annotations
 
+import json
 import logging
 import threading
 from datetime import datetime, timedelta
@@ -53,6 +54,9 @@ if TYPE_CHECKING:  # pragma: no cover
 
 logger = logging.getLogger("aegentix.agent.graph")
 
+RECOVERABLE_TOOL_ERRORS = frozenset({"RECORD_NOT_FOUND", "VALIDATION_ERROR"})
+MAX_RECOVERY_ATTEMPTS = 1
+
 FINAL_STATUS_TO_EXECUTION: dict[str, ExecutionStatus] = {
     "COMPLETED": ExecutionStatus.COMPLETED,
     "BLOCKED": ExecutionStatus.BLOCKED,
@@ -70,23 +74,75 @@ def _safe_iso(value: datetime | None) -> str | None:
 
 
 def _describe_tool_arguments(tool: Any) -> dict[str, str]:
-    """Compact, model-readable argument summary derived from the strict args model."""
+    """Compact, model-readable argument summary with bounds and defaults.
+
+    Small local models otherwise guess values such as ``limit: 100`` or invent
+    authorization fields. The policy engine still validates every proposal.
+    """
     described: dict[str, str] = {}
     for field_name, field in tool.args_model.model_fields.items():
         annotation = str(field.annotation)
         if "str" in annotation:
             kind = "string"
+        elif "bool" in annotation:
+            kind = "boolean"
         elif "int" in annotation:
             kind = "integer"
         elif "float" in annotation:
             kind = "number"
-        elif "bool" in annotation:
-            kind = "boolean"
         else:
             kind = "value"
-        suffix = "required" if field.is_required() else "optional"
-        described[field_name] = f"{kind} ({suffix})"
+        parts = [kind, "required" if field.is_required() else "optional"]
+
+        min_length = max_length = None
+        ge = le = gt = lt = None
+        for meta in field.metadata:
+            if getattr(meta, "min_length", None) is not None:
+                min_length = meta.min_length
+            if getattr(meta, "max_length", None) is not None:
+                max_length = meta.max_length
+            if getattr(meta, "ge", None) is not None:
+                ge = meta.ge
+            if getattr(meta, "le", None) is not None:
+                le = meta.le
+            if getattr(meta, "gt", None) is not None:
+                gt = meta.gt
+            if getattr(meta, "lt", None) is not None:
+                lt = meta.lt
+        if min_length is not None and max_length is not None:
+            parts.append(f"length {min_length}-{max_length}")
+        else:
+            if min_length is not None:
+                parts.append(f"min length {min_length}")
+            if max_length is not None:
+                parts.append(f"max length {max_length}")
+
+        if ge is not None and le is not None:
+            parts.append(f"{ge}-{le}")
+        elif gt is not None and lt is not None:
+            parts.append(f">{gt} and <{lt}")
+        elif gt is not None:
+            parts.append(f"> {gt}")
+        elif ge is not None:
+            parts.append(f">= {ge}")
+        if lt is not None and not (gt is not None and lt is not None):
+            parts.append(f"< {lt}")
+        elif le is not None and not (ge is not None and le is not None):
+            parts.append(f"<= {le}")
+
+        if not field.is_required():
+            default = field.default
+            if default is not None and isinstance(default, (str, int, float, bool)):
+                parts.append(f"default {json.dumps(default)}")
+        described[field_name] = ", ".join(parts)
     return described
+
+
+def _argument_names(value: Any) -> list[str]:
+    """Return only submitted argument keys so model feedback never echoes values."""
+    if not isinstance(value, dict):
+        return []
+    return sorted(str(key)[:64] for key in list(value)[:20])
 
 
 class AgentGraphRunner:
@@ -323,6 +379,39 @@ def build_agent_graph(runtime: Runtime) -> StateGraph:
                 )
 
         if decision.outcome == PolicyOutcome.BLOCK:
+            steps = list(state.get("steps", []))
+            recovery_attempts = int(state.get("recovery_attempts", 0))
+            if decision.code == "INVALID_TOOL_ARGUMENTS":
+                # Invalid schema arguments are rejected before any action runs. Give the
+                # model one bounded chance to correct them from non-sensitive error details.
+                can_retry = recovery_attempts < MAX_RECOVERY_ATTEMPTS
+                steps.append(
+                    {
+                        "type": "tool_result",
+                        "tool_name": str(tool_name)[:64] if tool_name is not None else "unknown",
+                        "success": False,
+                        "executed": False,
+                        "error_code": decision.code,
+                        "error_message": decision.message,
+                        "validation_errors": decision.validation_errors[:5],
+                        "argument_names": _argument_names(raw_arguments),
+                    }
+                )
+                return {
+                    "policy_outcome": decision.outcome.value,
+                    "policy_code": decision.code,
+                    "policy_message": decision.message,
+                    "risk_level": decision.risk_level.value,
+                    "required_permission": decision.required_permission,
+                    "steps": steps,
+                    "proposed_tool": None,
+                    "validated_arguments": None,
+                    "approval_required": False,
+                    "recovery_attempts": recovery_attempts + 1,
+                    "final_status": None if can_retry else "BLOCKED",
+                    "error_code": None if can_retry else decision.code,
+                    "response": None if can_retry else decision.message,
+                }
             return {
                 "policy_outcome": decision.outcome.value,
                 "policy_code": decision.code,
@@ -799,8 +888,25 @@ def build_agent_graph(runtime: Runtime) -> StateGraph:
                 "tool_name": tool_name,
                 "success": False,
                 "error_code": outcome.error_code,
+                "error_message": outcome.error_message,
             }
         )
+        recovery_attempts = int(state.get("recovery_attempts", 0))
+        if outcome.error_code in RECOVERABLE_TOOL_ERRORS and recovery_attempts < MAX_RECOVERY_ATTEMPTS:
+            # The tool ran and failed without side effects (savepoint rollback). Let the
+            # agent explain the failure or correct the request once, within the iteration cap.
+            return {
+                "steps": steps,
+                "recovery_attempts": recovery_attempts + 1,
+                "final_status": None,
+                "error_code": None,
+                "response": None,
+                "policy_outcome": None,
+                "proposed_tool": None,
+                "validated_arguments": None,
+                "approval_required": False,
+                "approval_authorized": False,
+            }
         blocked = outcome.error_code
         execution_blocked = blocked in {
             "PERMISSION_DENIED",
@@ -826,7 +932,9 @@ def build_agent_graph(runtime: Runtime) -> StateGraph:
             return "__end__"
         return "policy" if state.get("proposed_tool") else "__end__"
 
-    def route_after_policy(state: AgentState) -> Literal["execute_tool", "request_approval", "__end__"]:
+    def route_after_policy(
+        state: AgentState,
+    ) -> Literal["agent", "execute_tool", "request_approval", "__end__"]:
         if state.get("final_status"):
             return "__end__"
         outcome = state.get("policy_outcome")
@@ -834,6 +942,8 @@ def build_agent_graph(runtime: Runtime) -> StateGraph:
             return "execute_tool"
         if outcome == PolicyOutcome.REQUIRE_APPROVAL.value:
             return "request_approval"
+        if state.get("policy_code") == "INVALID_TOOL_ARGUMENTS":
+            return "agent"
         return "__end__"
 
     def route_after_request(state: AgentState) -> Literal["await_approval", "__end__"]:
@@ -871,7 +981,12 @@ def build_agent_graph(runtime: Runtime) -> StateGraph:
     workflow.add_conditional_edges(
         "policy",
         route_after_policy,
-        {"execute_tool": "execute_tool", "request_approval": "request_approval", "__end__": END},
+        {
+            "agent": "agent",
+            "execute_tool": "execute_tool",
+            "request_approval": "request_approval",
+            "__end__": END,
+        },
     )
     workflow.add_conditional_edges(
         "request_approval",
