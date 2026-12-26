@@ -39,6 +39,9 @@ services:
       # in .env is for native development only.
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-aegentix}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-aegentix}
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3:4b}
+      LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-300}
+      LLM_REASONING: ${LLM_REASONING:-true}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
       SEED_ON_STARTUP: "true"
     extra_hosts:

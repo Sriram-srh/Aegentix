@@ -52,7 +52,11 @@ class OllamaLLMProvider:
             base_url=settings.ollama_base_url,
             temperature=settings.llm_temperature,
             num_predict=settings.llm_max_tokens,
+            reasoning=settings.llm_reasoning,
             validate_model_on_init=False,
+            # Ollama streams tokens through ChatOllama, so the httpx timeout applies per
+            # streamed chunk: it is an idle timeout, not a total turn cap. Total generation
+            # is bounded by num_predict (llm_max_tokens).
             client_kwargs={"timeout": settings.llm_timeout_seconds},
         )
 

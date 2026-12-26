@@ -381,7 +381,7 @@ Read-only, non-secret runtime settings:
   "app_name": "AEGENTIX", "app_version": "0.1.0", "environment": "development",
   "approval_ttl_minutes": 30, "access_token_expire_minutes": 30,
   "agent_max_iterations": 6, "tool_timeout_seconds": 10,
-  "llm_provider": "ollama", "llm_model": "llama3.2:1b", "llm_timeout_seconds": 120.0,
+  "llm_provider": "ollama", "llm_model": "qwen3:4b", "llm_timeout_seconds": 300.0,
   "chat_request_max_chars": 4000, "record_title_max": 200, "record_content_max": 20000,
   "record_category_max": 100,
   "rate_limit_enabled": true, "rate_limit_window_seconds": 60,

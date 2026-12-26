@@ -55,10 +55,14 @@ class Settings(BaseSettings):
     # LLM provider
     llm_provider: Literal["ollama"] = "ollama"
     ollama_base_url: str = "http://127.0.0.1:11434"
-    ollama_model: str = "llama3.2:1b"
-    llm_timeout_seconds: float = Field(default=120.0, ge=1.0, le=600.0)
+    ollama_model: str = "qwen3:4b"
+    llm_timeout_seconds: float = Field(default=300.0, ge=1.0, le=600.0)
     llm_temperature: float = Field(default=0.0, ge=0.0, le=1.0)
-    llm_max_tokens: int = Field(default=512, ge=32, le=4096)
+    # Thinking models (Qwen3) need a larger token budget and reasoning enabled so
+    # their scratchpad is separated from the JSON answer. Set LLM_REASONING=false
+    # for non-thinking models such as llama3.2 (and for custom non-thinking builds).
+    llm_reasoning: bool = True
+    llm_max_tokens: int = Field(default=2048, ge=32, le=8192)
 
     # Input / record limits
     chat_request_max_chars: int = Field(default=4000, ge=100, le=20000)

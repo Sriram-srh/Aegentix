@@ -95,7 +95,12 @@ call, validated arguments, policy outcome, approval ID, steps/tool results and t
 
 `app/agents/provider.py` defines a narrow provider interface (`decide(messages) -> AgentDecision`).
 The default (and only) implementation is Ollama via `langchain-ollama` (`ChatOllama`), configured
-by `OLLAMA_BASE_URL`, `OLLAMA_MODEL` (default `llama3.2:1b`), timeout, temperature and token limit.
+by `OLLAMA_BASE_URL`, `OLLAMA_MODEL` (default `qwen3:4b`), `LLM_REASONING`, timeout, temperature
+and token limit. `LLM_TIMEOUT_SECONDS` is the HTTP idle timeout between streamed chunks rather
+than a total turn cap; total generation is bounded by `LLM_MAX_TOKENS`. Thinking models such as
+Qwen3 run with `reasoning=True` so the reasoning stream is separated from the JSON decision;
+non-thinking models (e.g. `llama3.2:3b`) need `LLM_REASONING=false`, because Ollama rejects
+the thinking flag for models that do not support it.
 The response is parsed as JSON and validated by Pydantic (`AgentDecision`, `extra="forbid"`), then
 re-validated independently by the policy engine. Provider failures surface as a generic
 `LLM_UNAVAILABLE` failure — internal errors are never returned to clients.
