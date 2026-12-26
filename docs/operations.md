@@ -10,7 +10,7 @@ Compose), plus troubleshooting and a production-readiness checklist.
 | Python | 3.14.2 (requires ≥ 3.11) | Backend runtime and tests |
 | Node.js / npm | 24.12.0 / 11.6.2 (Node ≥ 20) | Frontend build and tests |
 | PostgreSQL | 17.6 (≥ 14) | Main database and (by default) LangGraph checkpoints |
-| Ollama | 0.40.19 with `llama3.2:1b` | Optional for tests; required for real model answers |
+| Ollama | 0.40.19 with `qwen3:4b` | Optional for tests; required for real model answers |
 | Git Bash (Windows) | optional | To run `scripts/*.sh` |
 | Docker | not installed in the verification environment | Compose files are provided but not executed there |
 
@@ -36,9 +36,10 @@ Copy `.env.example` to `.env` at the repository root and set real values. The ba
 | `LOG_LEVEL` | `INFO` | Root log level |
 | `LLM_PROVIDER` | `ollama` | Only `ollama` is implemented |
 | `OLLAMA_BASE_URL` | `http://127.0.0.1:11434` | Compose default for the backend is `http://host.docker.internal:11434` |
-| `OLLAMA_MODEL` | `llama3.2:1b` | Pull with `ollama pull llama3.2:1b` |
-| `LLM_TIMEOUT_SECONDS` | `120` | Model call timeout |
-| `LLM_TEMPERATURE` / `LLM_MAX_TOKENS` | `0.0` / `512` | Deterministic, bounded generation |
+| `OLLAMA_MODEL` | `qwen3:4b` | Pull with `ollama pull qwen3:4b` |
+| `LLM_TIMEOUT_SECONDS` | `300` | HTTP idle timeout between streamed model chunks (not a total turn cap; CPU-only thinking turns took 8–17 min on a local laptop) |
+| `LLM_REASONING` | `true` | Sets Ollama's thinking mode. `true` for Qwen3; `false` for non-thinking models such as `llama3.2:3b` |
+| `LLM_TEMPERATURE` / `LLM_MAX_TOKENS` | `0.0` / `2048` | Deterministic, bounded generation (the budget includes thinking tokens) |
 | `APPROVAL_TTL_MINUTES` | `30` | Approval validity window (1–1440) |
 | `AGENT_MAX_ITERATIONS` | `6` | Max LLM/tool loop iterations (1–20) |
 | `TOOL_TIMEOUT_SECONDS` | `10` | Tool execution timeout setting |
@@ -108,11 +109,29 @@ or by another admin.
 
 ```powershell
 ollama serve                  # if not already running
-ollama pull llama3.2:1b
+ollama pull qwen3:4b          # default model (thinking mode, ~2.5 GB)
 ```
 
 Without Ollama the backend still starts and health-checks fine; chat requests fail cleanly
 with `LLM_UNAVAILABLE` ("The AI model is currently unavailable"). Tests never need Ollama.
+
+**Model choice and speed.** The default `qwen3:4b` is a thinking model. A GPU answers
+quickly; on CPU-only hardware single thinking turns took **about 8 and 17 minutes** in live
+smoke testing on the development laptop. A multi-step task needs one turn per tool iteration.
+`LLM_TIMEOUT_SECONDS` is the HTTP idle timeout between streamed chunks, not a total
+wall-clock cap; total generation is bounded by `LLM_MAX_TOKENS` (2048, including thinking
+tokens). If you use the nginx container, the shipped proxy timeouts are 1800 s to accommodate
+slow CPU turns. Lighter alternatives:
+
+| `OLLAMA_MODEL` | `LLM_REASONING` | Notes |
+|---|---|---|
+| `qwen3:4b` (default) | `true` | Best local tool-routing quality tested; slow on CPU, much faster on a GPU |
+| `qwen3:4b` | `false` | Not reliable: the stock model may return empty content without thinking — do not use |
+| `llama3.2:3b` | `false` | Non-thinking and fast, but weaker at strict tool/response routing; acceptable for demos |
+| custom non-thinking Qwen3 build (e.g. stripping the thinking block from the template) | `false` | Fast (~20 s/turn on CPU) but requires `ollama create`; not the default because it is not a standard pull |
+
+For any model that does not support thinking, `LLM_REASONING=true` makes Ollama reject the
+request with HTTP 400 (`does not support thinking`), surfaced to the user as `LLM_UNAVAILABLE`.
 
 ### 3.5 Run
 
@@ -172,7 +191,7 @@ CREATE DATABASE aegentix_test;
 Direct: `cd backend; .\.venv\Scripts\python.exe -m pytest -q` and
 `.\.venv\Scripts\ruff.exe check app tests`.
 
-Verified result at hand-off: **176 passed** (unit, integration, security) and Ruff clean.
+Verified result at hand-off: **179 passed** (unit, integration, security) and Ruff clean.
 Fixtures run `alembic upgrade head` once per session, then truncate/reseed tables before every
 test (`db`, `client`, `make_client`, `user_factory`, `runtime`, `fake_llm` fixtures). Tests use
 `FakeLLMProvider` and never call Ollama or any network service.
@@ -189,9 +208,45 @@ npx playwright install chromium
 npm run test:e2e        # Playwright, API mocked with page.route (no backend required)
 ```
 
-Or from the root: `.\scripts\test-e2e.ps1` / `./scripts/test-e2e.sh`. See
-`frontend/README.md` (if present) and the final hand-off notes for the exact results recorded
-in the delivery environment.
+Or from the root: `.\scripts\test-e2e.ps1` / `./scripts/test-e2e.sh`.
+
+Verified result at hand-off: `npm run format:check`, `npm run typecheck`, `npm run test`
+(14 files / 79 tests), `npm run test:e2e` (28 Playwright Chromium tests) and `npm run build`
+all pass; `npm run lint` reports 0 errors and 8 `react-refresh/only-export-components`
+warnings. See `frontend/README.md` for the page map and test coverage.
+
+### 4.3 Live local smoke (executed)
+
+Performed against the native stack on Windows: local PostgreSQL 17.6, FastAPI
+(`uvicorn app.asgi:app` on `127.0.0.1:8000`), Vite dev server on `http://localhost:5173`,
+and real Ollama `qwen3:4b`.
+
+- Admin cookie login, `/auth/me` (cookie auth), `/health`, dashboard summary, settings
+  (`qwen3:4b`, 300 s, PostgreSQL checkpointer), users, tools and audit endpoints responded
+  as documented. Browser smoke covered dashboard, tools, users, executions/detail, audit,
+  settings, theme persistence and logout; no tokens were written to Web Storage (only the
+  readable CSRF cookie), and the 401 responses during unauthenticated/after-logout checks
+  were the only console errors.
+- Public registration of `live.operator` created a `VIEWER`; an ADMIN promoted the account
+  to `OPERATOR` and temporarily enabled `delete_record`.
+- Operator agent chat 1 (execution #4): `search_knowledge` executed and returned the
+  knowledge-base answer about human approval; the execution completed after 476.7 s of
+  CPU-only Qwen3 thinking.
+- Operator agent chat 2 (execution #5, ~17 min thinking turn): the agent proposed
+  `delete_record` for the operator's fixture record; the backend parked the workflow as
+  `PENDING_APPROVAL` with approval #1 bound to `{delete_record, {"record_id": 1}}` and its
+  SHA-256 hash. Nothing was deleted while pending.
+- The ADMIN approved approval #1 in the Approvals UI after the confirmation dialog. The
+  workflow resumed, revalidated and soft-deleted the record exactly once (execution
+  `COMPLETED`, one `EXECUTED` tool row, one approval decision). A second approve call
+  returned `409 APPROVAL_ALREADY_EXECUTED`; self-approval by the requester was refused with
+  `403`; operator calls to admin endpoints returned `403`; an anonymous execution read
+  returned `401`.
+- Audit logs for execution #5 contained `agent_execution_started`, `policy_decision`,
+  `approval_requested`, `approval_approved`, `tool_invoked`, `tool_executed`,
+  `sensitive_operation_executed` and `agent_execution_completed`. `delete_record` was
+  restored to disabled afterwards and the pending queue was empty. The local test data
+  lives only in the gitignored development database.
 
 ## 5. Docker Compose (authored, not execution-verified here)
 
@@ -243,7 +298,7 @@ into the bundle; the access token is stored only in an HttpOnly cookie.
 | Logs | stdout/stderr from uvicorn (structured log lines); `LOG_LEVEL` controls verbosity; no secrets are logged |
 | Change a role / deactivate a user | Admin UI or `PATCH /api/v1/users/{id}`; effective on the user's next request |
 | Enable `delete_record` | Admin UI/tools page or `PATCH /api/v1/tools/{id} {"is_enabled": true}`; audited |
-| Change model | Set `OLLAMA_MODEL` (and pull it with `ollama pull <model>`), restart backend |
+| Change model | Set `OLLAMA_MODEL` and `LLM_REASONING` (`true` for Qwen3, `false` for non-thinking models), pull it with `ollama pull <model>`, restart backend |
 | Rotate JWT secret | Change `JWT_SECRET_KEY` and restart; all sessions are invalidated and users must log in again |
 | Rate limits | Tune `RATE_LIMIT_*` env vars; keep `RATE_LIMIT_ENABLED=true` outside tests |
 
@@ -266,8 +321,8 @@ and never used by the application (`DATABASE_URL` should use `aegentix_app` /
 | Browser requests fail with `403 CSRF_VALIDATION_FAILED` | Frontend must call the API via `http://localhost:5173` (Vite/nginx proxy) so `Origin` is in `CORS_ORIGINS`; the CSRF token from login/`/auth/me` must be sent in `X-CSRF-Token`. Refreshing after login re-syncs it |
 | CORS error in the browser console | Add your frontend origin (scheme + host + port, no trailing slash, no wildcard) to `CORS_ORIGINS` |
 | `401 INVALID_TOKEN` / `TOKEN_EXPIRED` right after login | Cookies are `Secure` while using plain HTTP (`ENVIRONMENT=production` or `COOKIE_SECURE=true`); use HTTPS or disable `COOKIE_SECURE` for local HTTP |
-| Chat returns `FAILED` with `LLM_UNAVAILABLE` | Ollama not running, wrong `OLLAMA_BASE_URL`, or model not pulled (`ollama pull llama3.2:1b`) |
-| Chat returns `FAILED` with `LLM_INVALID_OUTPUT` | The model did not follow the JSON decision schema; try the configured 1B model or a larger one via `OLLAMA_MODEL`; deterministic checks remain in force |
+| Chat returns `FAILED` with `LLM_UNAVAILABLE` | Ollama not running, wrong `OLLAMA_BASE_URL`, model not pulled (`ollama pull qwen3:4b`), a model that does not support thinking with `LLM_REASONING=true` (set it to `false`), or the model stream stalled for longer than `LLM_TIMEOUT_SECONDS` (idle timeout between chunks; a slow CPU turn still finishes if tokens keep arriving) |
+| Chat returns `FAILED` with `LLM_INVALID_OUTPUT` | The model did not follow the JSON decision schema; try a larger model via `OLLAMA_MODEL`; deterministic guardrails and authorization checks remain in force |
 | `delete_record` proposal blocked with `TOOL_DISABLED` | Expected by default. An ADMIN enables it on the Tools page (or `PATCH /api/v1/tools/{id}`) before it can create approval requests |
 | Approval returns `409 APPROVAL_EXPIRED` | TTL (`APPROVAL_TTL_MINUTES`, default 30) elapsed; ask the user to resubmit |
 | `429 RATE_LIMITED` with `Retry-After` | Hit configured per-IP/per-user limits; wait, or tune `RATE_LIMIT_*` for local demos |

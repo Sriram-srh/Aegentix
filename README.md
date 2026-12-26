@@ -87,7 +87,10 @@ More detail: [`docs/architecture.md`](docs/architecture.md) and
 ## Quick start (native development)
 
 Prerequisites: Python ≥ 3.11, Node ≥ 20, PostgreSQL ≥ 14, and optionally Ollama
-(`ollama pull llama3.2:1b`) for real model answers.
+(`ollama pull qwen3:4b`, the default local model) for real model answers. On CPU-only hosts
+Qwen3 4B thinks before answering: on a CPU-only laptop a single agent turn took 8–17 minutes
+in live smoke testing (a GPU is much faster). See `docs/operations.md` §3.4 for faster
+non-thinking model options and `LLM_REASONING`.
 
 ```powershell
 # 1. Configure
@@ -178,7 +181,7 @@ sessions or executions through the API. The full matrix with permissions is in
 | Frontend lint/test/build | `cd frontend; npm run lint; npm run test; npm run build` | Vitest + React Testing Library |
 | Frontend E2E | `cd frontend; npm run test:e2e` or `.\scripts\test-e2e.ps1` | Playwright Chromium; API mocked at the network layer |
 
-Backend status at hand-off: `ruff check app tests` clean; **176 tests passed** (unit,
+Backend status at hand-off: `ruff check app tests` clean; **179 tests passed** (unit,
 integration, security). The suite needs a PostgreSQL test database (default
 `postgresql+psycopg://postgres@127.0.0.1:55432/aegentix_test`, override
 `AEGENTIX_TEST_DATABASE_URL`). Test highlights: auth cookie/CSRF/JWT abuse, RBAC and
@@ -187,8 +190,15 @@ blocking, approval lifecycle incl. expiry/tampering/concurrency/restart persiste
 deactivated-requester failure, audit trigger immutability, SQL injection payloads, output
 redaction, error envelope and body cap.
 
-Frontend commands and test results are recorded in the delivery notes; see `frontend/` for the
-app and its Playwright/Vitest suites.
+Frontend status at hand-off: `npm run format:check`, `npm run typecheck`, `npm run test`
+(14 files / 79 tests), `npm run test:e2e` (28 Playwright Chromium tests) and `npm run build`
+all pass; `npm run lint` reports 0 errors and 8 `react-refresh/only-export-components`
+warnings. See `frontend/README.md` for pages, scripts and test coverage.
+
+Live local smoke (real PostgreSQL, FastAPI, Vite and Ollama `qwen3:4b`, no paid APIs) also
+verified admin cookie login, operator promotion, knowledge search, a `delete_record` request
+parked for approval, approval through the UI executing exactly once with a duplicate `409`,
+role denials and the append-only audit trail. Details are in `docs/operations.md` §4.3.
 
 ## Security highlights
 
