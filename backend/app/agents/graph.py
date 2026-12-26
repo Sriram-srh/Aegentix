@@ -180,11 +180,18 @@ def build_agent_graph(runtime: Runtime) -> StateGraph:
         try:
             decision: AgentDecision = provider.decide(messages)
         except LLMProviderError as exc:
+            if exc.code == "LLM_INVALID_OUTPUT":
+                response = (
+                    "The AI model returned a response I couldn't use, so I stopped without "
+                    "taking any action. Please rephrase your request and try again."
+                )
+            else:
+                response = "I couldn't reach the AI model right now. Please try again shortly."
             return {
                 "iteration": iteration + 1,
                 "final_status": "FAILED",
                 "error_code": exc.code,
-                "response": "I couldn't reach the AI model right now. Please try again shortly.",
+                "response": response,
             }
         except Exception:
             logger.exception("Unexpected LLM provider failure for execution %s", execution_id)

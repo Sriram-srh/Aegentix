@@ -41,7 +41,8 @@ services:
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3:4b}
       LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-300}
-      LLM_REASONING: ${LLM_REASONING:-true}
+      LLM_REASONING: ${LLM_REASONING:-false}
+      LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-4096}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
       SEED_ON_STARTUP: "true"
     extra_hosts:

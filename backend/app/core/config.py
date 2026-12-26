@@ -58,11 +58,14 @@ class Settings(BaseSettings):
     ollama_model: str = "qwen3:4b"
     llm_timeout_seconds: float = Field(default=300.0, ge=1.0, le=600.0)
     llm_temperature: float = Field(default=0.0, ge=0.0, le=1.0)
-    # Thinking models (Qwen3) need a larger token budget and reasoning enabled so
-    # their scratchpad is separated from the JSON answer. Set LLM_REASONING=false
-    # for non-thinking models such as llama3.2 (and for custom non-thinking builds).
-    llm_reasoning: bool = True
-    llm_max_tokens: int = Field(default=2048, ge=32, le=8192)
+    # Local Qwen3 4B works reliably with Ollama thinking disabled: the whole
+    # token budget goes to the JSON decision and turns finish much faster. Set
+    # LLM_REASONING=true only for thinking models when you want extra reasoning
+    # and can tolerate a much larger latency; LLM_MAX_TOKENS bounds the combined
+    # reasoning + answer tokens. Non-thinking models (e.g. llama3.2:3b) require
+    # LLM_REASONING=false because Ollama rejects the thinking flag for them.
+    llm_reasoning: bool = False
+    llm_max_tokens: int = Field(default=4096, ge=32, le=8192)
 
     # Input / record limits
     chat_request_max_chars: int = Field(default=4000, ge=100, le=20000)

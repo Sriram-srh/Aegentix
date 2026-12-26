@@ -9,13 +9,21 @@ from __future__ import annotations
 import logging
 from typing import Protocol
 
+from langchain_core.exceptions import OutputParserException
 from langchain_core.messages import BaseMessage
 from langchain_ollama import ChatOllama
+from pydantic import ValidationError
 
 from app.agents.schemas import AgentDecision
 from app.core.config import Settings
 
 logger = logging.getLogger("aegentix.llm")
+
+_UNAVAILABLE_MESSAGE = "The AI model is currently unavailable. Please try again."
+_INVALID_OUTPUT_MESSAGE = (
+    "The AI model returned a response that could not be used, so no action was taken. "
+    "Please rephrase your request and try again."
+)
 
 
 class LLMProviderError(Exception):
@@ -69,12 +77,17 @@ class OllamaLLMProvider:
                 return raw
             if isinstance(raw, dict):
                 return AgentDecision.model_validate(raw)
-            raise LLMProviderError("The AI model returned an unexpected response.", code="LLM_INVALID_OUTPUT")
+            raise LLMProviderError(_INVALID_OUTPUT_MESSAGE, code="LLM_INVALID_OUTPUT")
         except LLMProviderError:
             raise
-        except Exception as exc:  # langchain/httpx/validation errors
+        except (OutputParserException, ValidationError) as exc:
+            # The model was reachable but its output was empty, truncated,
+            # malformed or violated the AgentDecision schema.
+            logger.warning("LLM provider returned invalid output: %s", type(exc).__name__)
+            raise LLMProviderError(_INVALID_OUTPUT_MESSAGE, code="LLM_INVALID_OUTPUT") from exc
+        except Exception as exc:  # connection, timeout or other transport errors
             logger.warning("LLM provider failure: %s", type(exc).__name__)
-            raise LLMProviderError() from exc
+            raise LLMProviderError(_UNAVAILABLE_MESSAGE) from exc
 
 
 def build_llm_provider(settings: Settings) -> LLMProvider:

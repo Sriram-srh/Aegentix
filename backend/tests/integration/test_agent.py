@@ -452,6 +452,26 @@ class TestLimitsAndFailures:
         events = audit_events(runtime, body["execution_id"])
         assert any(e["event_type"] == "agent_execution_failed" for e in events)
 
+    def test_llm_invalid_output_is_reported_distinctly(
+        self, client: TestClient, runtime: Runtime, fake_llm: FakeLLMProvider, user_factory
+    ) -> None:
+        from app.agents.provider import LLMProviderError
+
+        user_factory("alice")
+        session = login_cookie(client, "alice")
+        fake_llm.enqueue(
+            LLMProviderError("Invalid json output: internal detail", code="LLM_INVALID_OUTPUT")
+        )
+        body = _chat(client, session, "Hello").json()
+        assert body["status"] == "FAILED"
+        assert body["error_code"] == "LLM_INVALID_OUTPUT"
+        assert "rephrase" in body["response"].lower()
+        assert "couldn't reach" not in body["response"].lower()
+        assert "internal detail" not in str(body)
+        events = audit_events(runtime, body["execution_id"])
+        failed = [e for e in events if e["event_type"] == "agent_execution_failed"]
+        assert failed and failed[-1]["event_details"]["error_code"] == "LLM_INVALID_OUTPUT"
+
     def test_invalid_structured_output_fails_closed(
         self, client: TestClient, runtime: Runtime, fake_llm: FakeLLMProvider, user_factory
     ) -> None:
