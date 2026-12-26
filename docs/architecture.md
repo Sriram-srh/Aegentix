@@ -77,10 +77,22 @@ START ──► agent ──► policy ──ALLOW──► execute_tool
 | `review_decision` | On resume, locks the approval row, re-verifies the decision, state, TTL, stored payload hash, reviewer role/active status/non-self approval and that the execution is still `PENDING_APPROVAL`. |
 | `execute_tool` | For approved actions, calls `ToolExecutor.execute_approved` (approval-bound path). Otherwise, calls `ToolExecutor.execute_without_approval` with an execution+iteration idempotency key. |
 
+**Bounded recovery.** The tool catalog built in `agent` includes each argument's JSON type,
+required/optional status, bounds and default from the strict args model. When `policy` blocks a
+proposal with `INVALID_TOOL_ARGUMENTS` (no tool ran), the graph routes back to `agent` with only
+field-level validation errors and error codes in `completed_steps` (submitted values are never
+echoed). When a non-approval tool execution fails with `RECORD_NOT_FOUND` or `VALIDATION_ERROR`,
+the savepoint has rolled back and the graph likewise returns to `agent` so it can explain the
+failure (or make a corrected call, within the iteration cap). `AgentState.recovery_attempts`
+(`MAX_RECOVERY_ATTEMPTS = 1`) permits at most one such recovery turn per execution; the next
+invalid or failing proposal is terminal (`BLOCKED` / `FAILED`) and every proposal is
+policy-checked and audited independently. Approval-bound execution never takes this path.
+
 ### State and checkpointer
 
 State (`app/agents/state.py`) tracks execution/session/user IDs, iteration count, proposed tool
-call, validated arguments, policy outcome, approval ID, steps/tool results and terminal status.
+call, validated arguments, policy outcome, approval ID, steps/tool results, recovery attempts
+and terminal status.
 
 * Thread ID: `execution:{execution_id}`.
 * Backend (`checkpoint_backend=auto`): PostgreSQL (`PostgresSaver`) when `DATABASE_URL` is a

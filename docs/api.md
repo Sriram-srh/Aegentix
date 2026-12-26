@@ -142,12 +142,23 @@ session). `message` is 1–20000 chars in the schema; the input guardrail enforc
 
 | Status | Meaning |
 |---|---|
-| `COMPLETED` | The agent answered (optionally after running read/create/update tools). |
+| `COMPLETED` | The agent answered (optionally after running read/create/update tools, or after explaining a recoverable tool failure). |
 | `BLOCKED` | Input guardrail, policy engine or argument validation blocked the request; nothing sensitive executed. `error_code` explains why. |
 | `PENDING_APPROVAL` | The agent proposed a sensitive action; the workflow is paused and `approval` contains the `ApprovalOut` dossier. No tool has executed. Allowed initial tool actions (if any) are visible in execution detail. |
 | `REJECTED` | A reviewer rejected the pending action; it never executed. |
 | `EXPIRED` | The approval request expired before execution. |
-| `FAILED` | Model unavailable, invalid model output, execution-time revalidation failure or internal error. |
+| `FAILED` | Model unavailable, invalid model output, execution-time revalidation failure, an unrecovered or repeated tool failure, or internal error. |
+
+**Bounded recovery.** The tool catalog sent to the model (`INPUT_JSON.tools[].arguments`)
+includes each argument's JSON type, required/optional status, bounds and default. If the policy
+engine rejects a proposal with `INVALID_TOOL_ARGUMENTS` (before the executor is reached), the
+graph gives the model one recovery turn containing only field-level validation errors and error
+codes so it can retry or explain; `recovery_attempts` allows at most one recovery turn per
+execution. A non-approval tool failure with `RECORD_NOT_FOUND` or `VALIDATION_ERROR` (rolled back
+via savepoint) also gets that one recovery turn so the agent can give a final answer. Every
+retried proposal passes the full policy check again and is audited; repeating an invalid or
+failing call, or exhausting the iteration cap, ends the execution `BLOCKED` or `FAILED` with the
+underlying `error_code`. Approval-bound execution never takes the recovery path.
 
 When `status` is `PENDING_APPROVAL`, `approval` is an `ApprovalOut` (section 6). The requester
 cannot approve their own request (`403 SELF_APPROVAL_FORBIDDEN`); active `ADMIN`/`OPERATOR`
@@ -305,7 +316,10 @@ stripped.
 | `delete_record` | `record_id: int > 0` — soft delete; **requires approval**; tool disabled by default |
 
 Runtime bounds (`RECORD_TITLE_MAX`, `RECORD_CONTENT_MAX`, `RECORD_CATEGORY_MAX`) are enforced
-when the record tool executes in addition to the schema's static maxima.
+when the record tool executes in addition to the schema's static maxima. The model's tool catalog
+(`INPUT_JSON.tools[].arguments`) is generated from these same schemas and shows each argument's
+JSON type, required/optional status, bounds and default (for example
+`limit: "integer, optional, 1-20, default 10"`).
 
 ## 7. Users — `/api/v1/users` (ADMIN only, `users:manage`)
 

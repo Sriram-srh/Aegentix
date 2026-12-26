@@ -146,6 +146,17 @@ Strict tool schemas (`ToolArguments`: `extra="forbid"`, `strict=True`,
 `str_strip_whitespace=True`) mean the model cannot smuggle `approved`, `approval_id`,
 `reviewer_id`, `owner_id`, `force` or `skip_approval` fields into a tool call.
 
+**Bounded model-error recovery.** Invalid arguments are rejected by the policy engine before the
+executor, so the single recovery turn offered for `INVALID_TOOL_ARGUMENTS` only carries field-level
+validation messages (location, message, type) without submitted values; the retried proposal
+must pass every policy check again and is audited separately. Tool-level `RECORD_NOT_FOUND` and
+`VALIDATION_ERROR` failures run inside a savepoint that is rolled back, so no partial side
+effects remain; the recovery turn after such a failure exists only for non-approval executions,
+is capped at one per execution (`recovery_attempts`), still consumes the iteration budget, and
+cannot bypass ownership checks, approval requirements or tool enablement. Repeating a failing or
+invalid call ends `BLOCKED`/`FAILED`, and approval-bound execution (`execute_approved`) never uses
+recovery.
+
 `ToolExecutor` repeats authorization independently at execution time inside a transaction
 (reloads the user, role, active flag and tool registry row; checks record ownership inside
 each tool) so a bug in graph routing cannot execute an unauthorized action. `delete_record`
@@ -303,7 +314,7 @@ suite). Files:
 | `tests/security/test_audit_integrity.py` | DB triggers rejecting UPDATE/DELETE/TRUNCATE on `audit_logs`, ORM-level rejection, append works |
 | `tests/security/test_access_control.py` | CSRF/Origin on approve & reject, SQL injection payloads through API/tools, smuggled authorization fields, poisoned knowledge + delete, disabled destructive tool, viewer escalation, output credential redaction, validation errors not echoing secrets, 413 body cap with headers, structured 404/405 |
 | `tests/integration/test_auth.py` | registration rules, cookie attributes, bearer vs cookie, disabled/expired tokens, CSRF, headers, rate limits |
-| `tests/integration/test_agent.py` | tool execution history, ownership isolation (including admin), prompt injection block, iteration limit, LLM failure containment |
+| `tests/integration/test_agent.py` | tool execution history, ownership isolation (including admin), prompt injection block, iteration limit, bounded schema/not-found/tool-validation recovery, LLM failure containment |
 | `tests/integration/test_approvals.py` | approval lifecycle, concurrency, expiry, tampering, restart persistence, role/active revalidation |
 | `tests/integration/test_admin.py` | RBAC on admin endpoints, self/last-admin protection, tool toggles, audit filters/ordering, dashboard role scoping, deactivated requester approval failure |
 | `tests/integration/test_smoke.py` | end-to-end register → login → CSRF → agent → tool → completed |

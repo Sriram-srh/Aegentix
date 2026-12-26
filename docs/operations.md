@@ -232,7 +232,7 @@ CREATE DATABASE aegentix_test;
 Direct: `cd backend; .\.venv\Scripts\python.exe -m pytest -q` and
 `.\.venv\Scripts\ruff.exe check app tests`.
 
-Verified result at hand-off: **194 passed** in 124 s (unit, integration, security) and Ruff clean.
+Verified result at hand-off: **204 passed** in 125 s (unit, integration, security) and Ruff clean.
 Fixtures run `alembic upgrade head` once per session, then truncate/reseed tables before every
 test (`db`, `client`, `make_client`, `user_factory`, `runtime`, `fake_llm` fixtures). Tests use
 `FakeLLMProvider` and never call Ollama or any network service.
@@ -309,6 +309,36 @@ stop rule for small non-thinking models:
   search calls looped until interrupted during verification.
 - These CPU timings vary with model load and prompt cache (108-336 s observed for the draft
   request); a GPU is much faster.
+
+#### Agent tool-schema and failure-recovery verification (executed)
+
+The UI previously showed `BLOCKED` / `INVALID_TOOL_ARGUMENTS` for `"Show all my records."` (the
+model proposed `search_records` with `limit: 100`, above the schema maximum of 20) and
+`FAILED` / `RECORD_NOT_FOUND` for `"Show details of record ID 101"` (an absent record). After
+exposing schema bounds/defaults in the model tool catalog, tightening the prompt, and adding
+one bounded recovery turn for `INVALID_TOOL_ARGUMENTS` and for non-approval `RECORD_NOT_FOUND` /
+`VALIDATION_ERROR` failures, the same admin account was verified live against the restarted
+native stack (PostgreSQL 17.6, FastAPI on `127.0.0.1:8000`, Vite proxy `http://localhost:5173`,
+real Ollama `qwen3:4b`, defaults `LLM_REASONING=false`, `LLM_MAX_TOKENS=4096`):
+
+- `"Show all my records."` (execution #20): `COMPLETED` in 249.5 s, `error_code=null`, response
+  *"Here are your active records: - ID 2: AI Agent Security (Cybersecurity) ..."*. Exactly one
+  `search_records` tool row (`EXECUTED`, `{"query": null, "category": null, "limit": 20}`); audit
+  events: `agent_execution_started`, `policy_decision` (`ALLOW` / `POLICY_ALLOWED`),
+  `tool_invoked`, `tool_executed`, `agent_execution_completed`. The model used the documented
+  constraints on its first proposal, so no recovery turn was needed.
+- `"Show details of record ID 101"` (execution #21): `COMPLETED` in 149.1 s, `error_code=null`,
+  response *"No active record with ID 101 was found in your records."*. Exactly one
+  `get_record_details` tool row (`FAILED`, `{"record_id": 101}`, `RECORD_NOT_FOUND`, `result=null`);
+  audit events: `agent_execution_started`, `policy_decision` (`ALLOW`), `tool_invoked`,
+  `tool_execution_failed` (`RECORD_NOT_FOUND`), `agent_execution_completed`. The bounded recovery
+  turn let the model explain the failed lookup instead of the execution ending `FAILED`.
+- Afterwards the local DB was unchanged for data: active records remained admin=1, demo_admin=3,
+  demo_operator=4, demo_viewer=3, live.operator=0; pending approvals=0; running executions=0;
+  `delete_record` remained disabled and the other five tools enabled.
+- Recovery budget, audit, ownership and approval safety are covered without Ollama by
+  `tests/unit/test_agent_prompts.py`, `tests/integration/test_agent.py`,
+  `tests/integration/test_approvals.py` and `tests/security/test_access_control.py`.
 
 #### Mock data seed verification (executed)
 
@@ -404,6 +434,9 @@ and never used by the application (`DATABASE_URL` should use `aegentix_app` /
 | Chat returns `FAILED` with `LLM_UNAVAILABLE` | Ollama not running, wrong `OLLAMA_BASE_URL`, model not pulled (`ollama pull qwen3:4b`), a model that does not support thinking with `LLM_REASONING=true` (set it to `false`), or the model stream stalled for longer than `LLM_TIMEOUT_SECONDS` (idle timeout between chunks; a slow CPU turn still finishes if tokens keep arriving) |
 | Chat returns `FAILED` with `LLM_INVALID_OUTPUT` | Ollama was reachable but returned empty, truncated or schema-invalid JSON; no action was taken. Keep `LLM_REASONING=false`, raise `LLM_MAX_TOKENS` if output is truncated, or rephrase requests that invite an unavailable action (the prompt tells the model to answer directly instead of inventing a tool) |
 | `delete_record` proposal blocked with `TOOL_DISABLED` | Expected by default. An ADMIN enables it on the Tools page (or `PATCH /api/v1/tools/{id}`) before it can create approval requests |
+| Chat returns `BLOCKED` with `INVALID_TOOL_ARGUMENTS` | The model proposed arguments outside the strict tool schema. The backend already allows one schema-repair turn, so this means the corrected proposal was still invalid (or the budget was used). Nothing ran; inspect the `policy_decision` audit event's `validation_errors`, retry with a clearer request, or configure a stronger model via `OLLAMA_MODEL` |
+| Chat returns `FAILED` with `RECORD_NOT_FOUND` | The agent looked up an ID that is not an active record owned by the caller, and after one explanation turn still repeated the failing call (or needed more steps than `AGENT_MAX_ITERATIONS`). Ask for the record list first so the model uses a real ID |
+| Two invalid/failing tool proposals end the execution | Expected: only one recovery turn (`MAX_RECOVERY_ATTEMPTS = 1`) is allowed per execution, so repeated invalid arguments end `BLOCKED` and repeated failing tool calls end `FAILED`; each proposal is still audited and invalid arguments never reach the executor |
 | Approval returns `409 APPROVAL_EXPIRED` | TTL (`APPROVAL_TTL_MINUTES`, default 30) elapsed; ask the user to resubmit |
 | `429 RATE_LIMITED` with `Retry-After` | Hit configured per-IP/per-user limits; wait, or tune `RATE_LIMIT_*` for local demos |
 | Backend test suite exits with "requires a PostgreSQL test database" | Set `AEGENTIX_TEST_DATABASE_URL` to a reachable PostgreSQL test database |

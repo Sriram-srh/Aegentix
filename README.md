@@ -210,12 +210,13 @@ Use your own accounts or the optional demo accounts above (`demo_admin`, `demo_o
 | Frontend lint/test/build | `cd frontend; npm run lint; npm run test; npm run build` | Vitest + React Testing Library |
 | Frontend E2E | `cd frontend; npm run test:e2e` or `.\scripts\test-e2e.ps1` | Playwright Chromium; API mocked at the network layer |
 
-Backend status at hand-off: `ruff check app tests` clean; **194 tests passed** in 124 s (unit,
+Backend status at hand-off: `ruff check app tests` clean; **204 tests passed** in 125 s (unit,
 integration, security). The suite needs a PostgreSQL test database (default
 `postgresql+psycopg://postgres@127.0.0.1:55432/aegentix_test`, override
 `AEGENTIX_TEST_DATABASE_URL`). Test highlights: auth cookie/CSRF/JWT abuse, RBAC and
 self/last-admin protection, agent tool loop and ownership isolation, prompt-injection
-blocking, approval lifecycle incl. expiry/tampering/concurrency/restart persistence and
+blocking, bounded tool-schema and tool-failure recovery, approval lifecycle incl.
+expiry/tampering/concurrency/restart persistence and
 deactivated-requester failure, audit trigger immutability, SQL injection payloads, output
 redaction, error envelope and body cap, and opt-in mock-data seeding (idempotency, password
 validation, no plaintext secrets in audit/output, production refusal).
@@ -235,6 +236,14 @@ knowledge query ran one search then answered. The opt-in mock seed was also veri
 `demo_admin`, `demo_operator` and `demo_viewer` signed in through the Vite proxy, dashboard
 summaries reported 3/4/3 owned records and 11 knowledge articles, and a rerun created no
 duplicates. Details and CPU timings are in `docs/operations.md` §4.3.
+
+Live recovery verification: the two previously failing admin requests now complete through the
+Vite proxy. `Show all my records.` (execution 20, 249.5 s CPU) called `search_records` once with
+`{"limit": 20}` and answered with the owned record "AI Agent Security". `Show details of record
+ID 101` (execution 21, 149.1 s CPU) recorded one `RECORD_NOT_FOUND` tool failure, spent its one
+recovery turn, and replied "No active record with ID 101 was found in your records." Both
+executions finished `COMPLETED` with no approval or side effect; details are in
+`docs/operations.md` 4.3.
 
 ## Security highlights
 
