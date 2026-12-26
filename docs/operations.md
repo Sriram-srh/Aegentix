@@ -105,6 +105,43 @@ Bash equivalents: `./scripts/seed.sh`, then the same `python -m app.cli create-a
 Public `/auth/register` only creates `VIEWER` accounts; role changes happen in the Users page
 or by another admin.
 
+#### Optional mock data for local testing
+
+After the normal seed, create opt-in demo accounts, sample records and five extra knowledge
+articles for UI and agent testing:
+
+```powershell
+.\scripts\seed-demo.ps1      # prompts for one shared demo password (hidden input)
+# non-interactive: cd backend; .\.venv\Scripts\python.exe -m app.cli seed-demo --password-stdin
+```
+
+Bash: `./scripts/seed-demo.sh` (or `./.venv/bin/python -m app.cli seed-demo` from `backend/`).
+
+| Demo account | Role | Owned mock records |
+|---|---|---|
+| `demo_admin` | `ADMIN` | Platform Release Notes - v0.1 (Engineering), Access Review - Q4 (Security), Vendor Renewal Notes (Procurement) |
+| `demo_operator` | `OPERATOR` | Quarterly Notes (Planning), Customer Onboarding Checklist (Operations), Weekly Status Report - Week 51 (Reports), Launch Announcement Draft (Marketing) |
+| `demo_viewer` | `VIEWER` | Team Offsite Agenda (Meetings), Reading List (Personal), Expense Policy Summary (Finance) |
+
+The seed adds 5 knowledge articles (11 total with the platform seed): `Leave and attendance
+policy`, `Travel and expense guidelines`, `Remote work and equipment`, `Security incident
+reporting` and `New hire onboarding checklist`. Rules:
+
+- **Local only:** refuses to run when `ENVIRONMENT=production`.
+- **No stored password:** one shared password is supplied at runtime for the three demo
+  accounts, validated with the registration rules (12-128 characters, not blank, no surrounding
+  whitespace), hashed per account with Argon2id, and never hardcoded, printed or written to audit
+  details. Do not reuse a real password.
+- **Idempotent and non-destructive:** existing demo usernames are skipped without changing their
+  password, role or active status; records are matched by `(owner, title)` across active and
+  soft-deleted rows, so reruns never duplicate a record or restore a deleted one; articles are
+  matched by title. Existing `admin`/other users and data are untouched. If a demo email address
+  already belongs to another username, nothing is written and the command exits with code 2.
+- **Auditable:** each newly created demo user writes a `user_registered` audit event with
+  `provisioned_by: demo_seed` in `event_details`. No fake executions or approvals are seeded.
+- **No security bypass:** demo users and records are ordinary rows subject to the same RBAC,
+  ownership, policy engine, approvals and audit rules; `delete_record` stays disabled by default.
+
 ### 3.4 Optional local model
 
 ```powershell
@@ -164,6 +201,7 @@ Run from `backend/` with the virtual environment:
 | Command | Purpose |
 |---|---|
 | `python -m app.cli seed` | Idempotently insert missing tools and 6 shared knowledge articles; never overwrites an admin's tool enable/disable toggle |
+| `python -m app.cli seed-demo` | Local-only opt-in mock data: 3 role-based demo users, 10 owned records and 5 extra knowledge articles; prompts for a shared password (`--password-stdin` for pipes; `--password` discouraged, but only `seed-demo` accepts it); refuses `ENVIRONMENT=production`; idempotent and never overwrites existing users or data |
 | `python -m app.cli create-admin --username U --email E` | Provision an ADMIN (prompts for password; `--password-stdin` for pipes; `--password` discouraged) |
 | `python -m app.cli expire-approvals` | Expire overdue pending/approved requests, set their executions to `EXPIRED`, and write audit events. Also happens lazily on approval endpoints; schedule if you need prompt expiry without traffic |
 
@@ -194,7 +232,7 @@ CREATE DATABASE aegentix_test;
 Direct: `cd backend; .\.venv\Scripts\python.exe -m pytest -q` and
 `.\.venv\Scripts\ruff.exe check app tests`.
 
-Verified result at hand-off: **189 passed** in 122 s (unit, integration, security) and Ruff clean.
+Verified result at hand-off: **194 passed** in 124 s (unit, integration, security) and Ruff clean.
 Fixtures run `alembic upgrade head` once per session, then truncate/reseed tables before every
 test (`db`, `client`, `make_client`, `user_factory`, `runtime`, `fake_llm` fixtures). Tests use
 `FakeLLMProvider` and never call Ollama or any network service.
@@ -269,8 +307,25 @@ stop rule for small non-thinking models:
   prompt prefix was warm, with exactly one `search_knowledge` tool execution followed by a final
   answer grounded in its result. Before the dynamic tool-result stop rule, repeated identical
   search calls looped until interrupted during verification.
-- These CPU timings vary with model load and prompt cache (108–336 s observed for the draft
+- These CPU timings vary with model load and prompt cache (108-336 s observed for the draft
   request); a GPU is much faster.
+
+#### Mock data seed verification (executed)
+
+- Ran `python -m app.cli seed-demo --password-stdin` against the local development database
+  (environment `development`) with a runtime-supplied password: **3 users, 10 records and 5
+  knowledge articles created**; knowledge total became 11 and 3 `user_registered` audit rows
+  carried `provisioned_by: demo_seed`.
+- All three demo accounts (`demo_admin`, `demo_operator`, `demo_viewer`) signed in through the
+  Vite proxy (`http://localhost:5173/api/v1`); `/dashboard/summary` reported own-record counts of
+  3 / 4 / 3 respectively, 11 knowledge articles and 5 of 6 tools enabled. Existing `admin` and
+  `live.operator` accounts and their records were untouched.
+- A second run reported **0 created** and skipped 3 users, 10 records and 5 articles; counts
+  stayed at 3 demo users, 10 demo records, 11 knowledge articles and 3 demo audit rows. The
+  `scripts/seed-demo.ps1` wrapper passed `--help` through and exited 0.
+- Backend tests cover seeded roles/ownership, login with the seeded password, audit details
+  without password leakage, idempotency (changed role/password preserved, soft-deleted record not
+  restored or duplicated), invalid-password rollback, stdin CLI seeding and production refusal.
 
 ## 5. Docker Compose (authored, not execution-verified here)
 
@@ -316,6 +371,7 @@ into the bundle; the access token is stored only in an HttpOnly cookie.
 | Health check | `GET /api/v1/health` → `200 {"status":"ok",...}` when DB reachable; `503` otherwise. Container images use this for `HEALTHCHECK` / compose health checks |
 | Schema migrations | `alembic upgrade head` (scripts call it); create new revisions with `alembic revision --autogenerate -m "..."` |
 | Seed data | Startup (`SEED_ON_STARTUP=true`) and `scripts/seed.*` / `python -m app.cli seed`; idempotent |
+| Mock data (local only) | `scripts/seed-demo.*` / `python -m app.cli seed-demo`; opt-in, idempotent, refuses `ENVIRONMENT=production`, existing users/data never overwritten |
 | Expire overdue approvals | Lazy on approval endpoints + `python -m app.cli expire-approvals` (cron/Task Scheduler every few minutes if needed) |
 | Backup | `pg_dump` the database (includes records, executions, approvals, audit and LangGraph checkpoints when using the PostgreSQL checkpointer) |
 | Restore | Restore into an empty database, run `alembic upgrade head`, then start the backend |

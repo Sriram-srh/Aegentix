@@ -246,7 +246,7 @@ overwriting an administrator's enabled/disabled toggle.
 backend/app/
 ├── main.py               app factory, middleware, lifespan
 ├── asgi.py               uvicorn entrypoint (app.asgi:app)
-├── cli.py                seed | create-admin | expire-approvals
+├── cli.py                seed | seed-demo | create-admin | expire-approvals
 ├── core/                 config, runtime wiring, security (JWT/passwords), permissions,
 │                         database, rate limit, exceptions + error handlers, middleware, logging
 ├── api/                  deps.py (auth/RBAC dependencies) and v1 endpoints
@@ -260,7 +260,7 @@ backend/app/
 ├── audit/                event names, writer, redaction, LIKE escaping
 ├── models/               SQLAlchemy 2.0 models and enums
 ├── schemas/              Pydantic request/response models
-└── db/seed.py            idempotent seed data
+└── db/seed.py            idempotent seed data (seed_demo.py: opt-in local mock data)
 ```
 
 ## 10. Frontend architecture

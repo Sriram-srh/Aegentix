@@ -81,7 +81,7 @@ More detail: [`docs/architecture.md`](docs/architecture.md) and
 │   ├── security.md
 │   ├── api.md
 │   └── operations.md
-└── scripts/                   dev / seed / test-backend / test-e2e (.ps1 and .sh)
+└── scripts/                   dev / seed / seed-demo / test-backend / test-e2e (.ps1 and .sh)
 ```
 
 ## Quick start (native development)
@@ -123,6 +123,32 @@ On Linux/macOS use the `.sh` scripts (`scripts/seed.sh`, `scripts/dev.sh`) and
 `python3 -m venv .venv` / `.venv/bin/python`. Open **http://localhost:5173** and sign in.
 Row-level instructions and database role setup are in [`docs/operations.md`](docs/operations.md).
 
+### Optional mock data for local testing
+
+After the normal seed, you can create opt-in demo accounts, sample records and extra knowledge
+articles for UI and agent testing:
+
+```powershell
+.\scripts\seed-demo.ps1      # prompts for one shared demo password (input is hidden)
+# non-interactive: cd backend; .\.venv\Scripts\python.exe -m app.cli seed-demo --password-stdin
+```
+
+The command creates:
+
+- `demo_admin` (ADMIN) with 3 owned records, `demo_operator` (OPERATOR) with 4 and
+  `demo_viewer` (VIEWER) with 3 — **10 mock records** in total, so ownership and RBAC can be
+  tested across accounts.
+- **5 extra sample knowledge articles** (leave, travel/expense, remote work, incident reporting,
+  onboarding), bringing the knowledge base to **11 articles**.
+
+The shared password is validated with the registration rules, hashed per account with Argon2id
+and never hardcoded, logged or printed. The command refuses `ENVIRONMENT=production`, is
+idempotent (existing users, passwords, roles and data are never overwritten; soft-deleted demo
+records are not duplicated or restored), and writes `user_registered` audit events tagged
+`provisioned_by: demo_seed`. Use the demo accounts in the scenario below; mock records remain
+subject to the same ownership, policy and approval rules as any other data.
+[`docs/operations.md`](docs/operations.md) §3.3 lists the mock records.
+
 ### Quick start (Docker Compose)
 
 ```bash
@@ -154,6 +180,9 @@ sessions or executions through the API. The full matrix with permissions is in
 
 ## Demo scenario
 
+Use your own accounts or the optional demo accounts above (`demo_admin`, `demo_operator`,
+`demo_viewer`).
+
 1. Sign in as an `ADMIN`, open **Tools**, enable `delete_record` (disabled by default).
 2. In another browser/profile, sign in as an `OPERATOR` and open **Agent Chat**. Ask:
    *"How does human approval work in AEGENTIX?"* → the agent searches the shared knowledge base
@@ -181,14 +210,15 @@ sessions or executions through the API. The full matrix with permissions is in
 | Frontend lint/test/build | `cd frontend; npm run lint; npm run test; npm run build` | Vitest + React Testing Library |
 | Frontend E2E | `cd frontend; npm run test:e2e` or `.\scripts\test-e2e.ps1` | Playwright Chromium; API mocked at the network layer |
 
-Backend status at hand-off: `ruff check app tests` clean; **189 tests passed** (unit,
+Backend status at hand-off: `ruff check app tests` clean; **194 tests passed** in 124 s (unit,
 integration, security). The suite needs a PostgreSQL test database (default
 `postgresql+psycopg://postgres@127.0.0.1:55432/aegentix_test`, override
 `AEGENTIX_TEST_DATABASE_URL`). Test highlights: auth cookie/CSRF/JWT abuse, RBAC and
 self/last-admin protection, agent tool loop and ownership isolation, prompt-injection
 blocking, approval lifecycle incl. expiry/tampering/concurrency/restart persistence and
 deactivated-requester failure, audit trigger immutability, SQL injection payloads, output
-redaction, error envelope and body cap.
+redaction, error envelope and body cap, and opt-in mock-data seeding (idempotency, password
+validation, no plaintext secrets in audit/output, production refusal).
 
 Frontend status at hand-off: `npm run format:check`, `npm run typecheck`, `npm run test`
 (14 files / 79 tests), `npm run test:e2e` (28 Playwright Chromium tests) and `npm run build`
@@ -201,8 +231,10 @@ parked for approval, approval through the UI executing exactly once with a dupli
 role denials and the append-only audit trail. After the LLM failure fix (`LLM_REASONING=false`,
 4096-token budget, distinct `LLM_INVALID_OUTPUT` mapping and tool-result stop rule), the exact
 email-draft request that previously failed completed with a draft and no tool calls, and a
-knowledge query ran one search then answered. Details and CPU timings are in
-`docs/operations.md` §4.3.
+knowledge query ran one search then answered. The opt-in mock seed was also verified live:
+`demo_admin`, `demo_operator` and `demo_viewer` signed in through the Vite proxy, dashboard
+summaries reported 3/4/3 owned records and 11 knowledge articles, and a rerun created no
+duplicates. Details and CPU timings are in `docs/operations.md` §4.3.
 
 ## Security highlights
 
