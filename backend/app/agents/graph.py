@@ -69,6 +69,26 @@ def _safe_iso(value: datetime | None) -> str | None:
     return value.isoformat()
 
 
+def _describe_tool_arguments(tool: Any) -> dict[str, str]:
+    """Compact, model-readable argument summary derived from the strict args model."""
+    described: dict[str, str] = {}
+    for field_name, field in tool.args_model.model_fields.items():
+        annotation = str(field.annotation)
+        if "str" in annotation:
+            kind = "string"
+        elif "int" in annotation:
+            kind = "integer"
+        elif "float" in annotation:
+            kind = "number"
+        elif "bool" in annotation:
+            kind = "boolean"
+        else:
+            kind = "value"
+        suffix = "required" if field.is_required() else "optional"
+        described[field_name] = f"{kind} ({suffix})"
+    return described
+
+
 class AgentGraphRunner:
     """Compiled graph wrapper with a serialization lock around checkpointer access."""
 
@@ -144,7 +164,7 @@ def build_agent_graph(runtime: Runtime) -> StateGraph:
                         "requires_approval": spec.requires_approval,
                         "enabled": enabled,
                         "allowed_for_role": role_can_use_tool(role, spec.permission.value),
-                        "arguments_schema": tool.argument_schema(),
+                        "arguments": _describe_tool_arguments(tool),
                     }
                 )
 
