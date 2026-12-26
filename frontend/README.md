@@ -115,8 +115,8 @@ nginx, and serves the SPA on port 80. `nginx.conf` provides:
 
 - history-mode fallback (`try_files ... /index.html`) for React Router routes
 - `/api/` reverse proxy to `http://backend:8000` preserving the browser `Host`, with a
-  30 min read timeout to cover slow CPU-only thinking turns (raise it for long multi-step
-  tasks; see `docs/operations.md` §3.4)
+  30 min read timeout to cover slow CPU-only model turns (raise it if you enable thinking
+  for long multi-step tasks; see `docs/operations.md` §3.4)
 - conservative security headers (CSP, `X-Frame-Options: DENY`, `nosniff`, referrer and
   permissions policies)
 - immutable caching for hashed `/assets/` and `no-cache` for `index.html`

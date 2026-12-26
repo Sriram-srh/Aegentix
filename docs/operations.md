@@ -37,9 +37,9 @@ Copy `.env.example` to `.env` at the repository root and set real values. The ba
 | `LLM_PROVIDER` | `ollama` | Only `ollama` is implemented |
 | `OLLAMA_BASE_URL` | `http://127.0.0.1:11434` | Compose default for the backend is `http://host.docker.internal:11434` |
 | `OLLAMA_MODEL` | `qwen3:4b` | Pull with `ollama pull qwen3:4b` |
-| `LLM_TIMEOUT_SECONDS` | `300` | HTTP idle timeout between streamed model chunks (not a total turn cap; CPU-only thinking turns took 8–17 min on a local laptop) |
-| `LLM_REASONING` | `true` | Sets Ollama's thinking mode. `true` for Qwen3; `false` for non-thinking models such as `llama3.2:3b` |
-| `LLM_TEMPERATURE` / `LLM_MAX_TOKENS` | `0.0` / `2048` | Deterministic, bounded generation (the budget includes thinking tokens) |
+| `LLM_TIMEOUT_SECONDS` | `300` | HTTP idle timeout between streamed model chunks (not a total turn cap) |
+| `LLM_REASONING` | `false` | Ollama thinking mode. Disabled by default for reliable structured decisions and faster turns; non-thinking models such as `llama3.2:3b` require `false` |
+| `LLM_TEMPERATURE` / `LLM_MAX_TOKENS` | `0.0` / `4096` | Deterministic, bounded generation (the budget includes thinking tokens when reasoning is enabled) |
 | `APPROVAL_TTL_MINUTES` | `30` | Approval validity window (1–1440) |
 | `AGENT_MAX_ITERATIONS` | `6` | Max LLM/tool loop iterations (1–20) |
 | `TOOL_TIMEOUT_SECONDS` | `10` | Tool execution timeout setting |
@@ -109,24 +109,27 @@ or by another admin.
 
 ```powershell
 ollama serve                  # if not already running
-ollama pull qwen3:4b          # default model (thinking mode, ~2.5 GB)
+ollama pull qwen3:4b          # default model (~2.5 GB)
 ```
 
 Without Ollama the backend still starts and health-checks fine; chat requests fail cleanly
 with `LLM_UNAVAILABLE` ("The AI model is currently unavailable"). Tests never need Ollama.
 
-**Model choice and speed.** The default `qwen3:4b` is a thinking model. A GPU answers
-quickly; on CPU-only hardware single thinking turns took **about 8 and 17 minutes** in live
-smoke testing on the development laptop. A multi-step task needs one turn per tool iteration.
-`LLM_TIMEOUT_SECONDS` is the HTTP idle timeout between streamed chunks, not a total
-wall-clock cap; total generation is bounded by `LLM_MAX_TOKENS` (2048, including thinking
-tokens). If you use the nginx container, the shipped proxy timeouts are 1800 s to accommodate
-slow CPU turns. Lighter alternatives:
+**Model choice and speed.** The default `qwen3:4b` runs with thinking disabled
+(`LLM_REASONING=false`) so the token budget produces the JSON decision instead of hidden
+reasoning. With thinking enabled (`LLM_REASONING=true`), CPU-only live turns previously took
+**about 8 and 17 minutes**, and with the old 2,048-token budget the model could exhaust the
+whole budget reasoning without emitting usable JSON (`LLM_INVALID_OUTPUT` after the fix).
+A multi-step task needs one model turn per tool iteration. `LLM_TIMEOUT_SECONDS` is the HTTP
+idle timeout between streamed chunks, not a total wall-clock cap; total generation is bounded
+by `LLM_MAX_TOKENS` (default 4096, including thinking tokens when enabled). If you use the
+nginx container, the shipped proxy timeouts are 1800 s to accommodate slow CPU turns.
+Measured options:
 
 | `OLLAMA_MODEL` | `LLM_REASONING` | Notes |
 |---|---|---|
-| `qwen3:4b` (default) | `true` | Best local tool-routing quality tested; slow on CPU, much faster on a GPU |
-| `qwen3:4b` | `false` | Not reliable: the stock model may return empty content without thinking — do not use |
+| `qwen3:4b` (default) | `false` | Recommended: reliable structured tool/final decisions; live CPU-only latency is recorded in §4.3; much faster on a GPU |
+| `qwen3:4b` | `true` | Extra hidden reasoning. On CPU this can take many minutes and may exhaust `LLM_MAX_TOKENS` before the JSON answer; raise the budget only if you need this |
 | `llama3.2:3b` | `false` | Non-thinking and fast, but weaker at strict tool/response routing; acceptable for demos |
 | custom non-thinking Qwen3 build (e.g. stripping the thinking block from the template) | `false` | Fast (~20 s/turn on CPU) but requires `ollama create`; not the default because it is not a standard pull |
 
@@ -191,7 +194,7 @@ CREATE DATABASE aegentix_test;
 Direct: `cd backend; .\.venv\Scripts\python.exe -m pytest -q` and
 `.\.venv\Scripts\ruff.exe check app tests`.
 
-Verified result at hand-off: **179 passed** (unit, integration, security) and Ruff clean.
+Verified result at hand-off: **189 passed** in 122 s (unit, integration, security) and Ruff clean.
 Fixtures run `alembic upgrade head` once per session, then truncate/reseed tables before every
 test (`db`, `client`, `make_client`, `user_factory`, `runtime`, `fake_llm` fixtures). Tests use
 `FakeLLMProvider` and never call Ollama or any network service.
@@ -248,6 +251,27 @@ and real Ollama `qwen3:4b`.
   restored to disabled afterwards and the pending queue was empty. The local test data
   lives only in the gitignored development database.
 
+#### LLM failure fix verification (executed)
+
+The UI previously reported `LLM_UNAVAILABLE` for an email-draft request. The model had actually
+exhausted the old 2,048-token budget on hidden Qwen3 reasoning and returned empty content, which
+parsed as invalid JSON and was incorrectly mapped to `LLM_UNAVAILABLE`. After changing the
+default to `LLM_REASONING=false` with `LLM_MAX_TOKENS=4096`, mapping parse/schema failures to
+`LLM_INVALID_OUTPUT`, adding explicit unsupported-request guidance and a dynamic tool-result
+stop rule for small non-thinking models:
+
+- Execution #12 (the exact email-draft request, CPU-only `qwen3:4b`): `COMPLETED` in 336 s
+  with no tool executions. Response: *"I can't send emails from AEGENTIX, so nothing was sent.
+  Here is a draft you can send yourself: ..."* Audit: `agent_execution_started`,
+  `agent_execution_completed`. An earlier warm-cache run of the same request (execution #10)
+  completed in 108 s.
+- Execution #14 (knowledge-base question): `COMPLETED` in 145 s for two model turns when the
+  prompt prefix was warm, with exactly one `search_knowledge` tool execution followed by a final
+  answer grounded in its result. Before the dynamic tool-result stop rule, repeated identical
+  search calls looped until interrupted during verification.
+- These CPU timings vary with model load and prompt cache (108–336 s observed for the draft
+  request); a GPU is much faster.
+
 ## 5. Docker Compose (authored, not execution-verified here)
 
 Docker was not installed in the environment where this MVP was finished, so treat the compose
@@ -298,7 +322,7 @@ into the bundle; the access token is stored only in an HttpOnly cookie.
 | Logs | stdout/stderr from uvicorn (structured log lines); `LOG_LEVEL` controls verbosity; no secrets are logged |
 | Change a role / deactivate a user | Admin UI or `PATCH /api/v1/users/{id}`; effective on the user's next request |
 | Enable `delete_record` | Admin UI/tools page or `PATCH /api/v1/tools/{id} {"is_enabled": true}`; audited |
-| Change model | Set `OLLAMA_MODEL` and `LLM_REASONING` (`true` for Qwen3, `false` for non-thinking models), pull it with `ollama pull <model>`, restart backend |
+| Change model | Set `OLLAMA_MODEL` and `LLM_REASONING` (default `false`; `true` only for thinking models with a larger `LLM_MAX_TOKENS`), pull it with `ollama pull <model>`, restart backend |
 | Rotate JWT secret | Change `JWT_SECRET_KEY` and restart; all sessions are invalidated and users must log in again |
 | Rate limits | Tune `RATE_LIMIT_*` env vars; keep `RATE_LIMIT_ENABLED=true` outside tests |
 
@@ -322,7 +346,7 @@ and never used by the application (`DATABASE_URL` should use `aegentix_app` /
 | CORS error in the browser console | Add your frontend origin (scheme + host + port, no trailing slash, no wildcard) to `CORS_ORIGINS` |
 | `401 INVALID_TOKEN` / `TOKEN_EXPIRED` right after login | Cookies are `Secure` while using plain HTTP (`ENVIRONMENT=production` or `COOKIE_SECURE=true`); use HTTPS or disable `COOKIE_SECURE` for local HTTP |
 | Chat returns `FAILED` with `LLM_UNAVAILABLE` | Ollama not running, wrong `OLLAMA_BASE_URL`, model not pulled (`ollama pull qwen3:4b`), a model that does not support thinking with `LLM_REASONING=true` (set it to `false`), or the model stream stalled for longer than `LLM_TIMEOUT_SECONDS` (idle timeout between chunks; a slow CPU turn still finishes if tokens keep arriving) |
-| Chat returns `FAILED` with `LLM_INVALID_OUTPUT` | The model did not follow the JSON decision schema; try a larger model via `OLLAMA_MODEL`; deterministic guardrails and authorization checks remain in force |
+| Chat returns `FAILED` with `LLM_INVALID_OUTPUT` | Ollama was reachable but returned empty, truncated or schema-invalid JSON; no action was taken. Keep `LLM_REASONING=false`, raise `LLM_MAX_TOKENS` if output is truncated, or rephrase requests that invite an unavailable action (the prompt tells the model to answer directly instead of inventing a tool) |
 | `delete_record` proposal blocked with `TOOL_DISABLED` | Expected by default. An ADMIN enables it on the Tools page (or `PATCH /api/v1/tools/{id}`) before it can create approval requests |
 | Approval returns `409 APPROVAL_EXPIRED` | TTL (`APPROVAL_TTL_MINUTES`, default 30) elapsed; ask the user to resubmit |
 | `429 RATE_LIMITED` with `Retry-After` | Hit configured per-IP/per-user limits; wait, or tune `RATE_LIMIT_*` for local demos |

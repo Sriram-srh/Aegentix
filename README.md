@@ -87,10 +87,10 @@ More detail: [`docs/architecture.md`](docs/architecture.md) and
 ## Quick start (native development)
 
 Prerequisites: Python ≥ 3.11, Node ≥ 20, PostgreSQL ≥ 14, and optionally Ollama
-(`ollama pull qwen3:4b`, the default local model) for real model answers. On CPU-only hosts
-Qwen3 4B thinks before answering: on a CPU-only laptop a single agent turn took 8–17 minutes
-in live smoke testing (a GPU is much faster). See `docs/operations.md` §3.4 for faster
-non-thinking model options and `LLM_REASONING`.
+(`ollama pull qwen3:4b`, the default local model) for real model answers. Thinking is disabled
+by default (`LLM_REASONING=false`) so Qwen3 returns a reliable JSON decision instead of spending
+the token budget on hidden reasoning; on CPU-only hosts model turns can still take minutes. See
+`docs/operations.md` §3.4 for measured timing and model options.
 
 ```powershell
 # 1. Configure
@@ -181,7 +181,7 @@ sessions or executions through the API. The full matrix with permissions is in
 | Frontend lint/test/build | `cd frontend; npm run lint; npm run test; npm run build` | Vitest + React Testing Library |
 | Frontend E2E | `cd frontend; npm run test:e2e` or `.\scripts\test-e2e.ps1` | Playwright Chromium; API mocked at the network layer |
 
-Backend status at hand-off: `ruff check app tests` clean; **179 tests passed** (unit,
+Backend status at hand-off: `ruff check app tests` clean; **189 tests passed** (unit,
 integration, security). The suite needs a PostgreSQL test database (default
 `postgresql+psycopg://postgres@127.0.0.1:55432/aegentix_test`, override
 `AEGENTIX_TEST_DATABASE_URL`). Test highlights: auth cookie/CSRF/JWT abuse, RBAC and
@@ -198,7 +198,11 @@ warnings. See `frontend/README.md` for pages, scripts and test coverage.
 Live local smoke (real PostgreSQL, FastAPI, Vite and Ollama `qwen3:4b`, no paid APIs) also
 verified admin cookie login, operator promotion, knowledge search, a `delete_record` request
 parked for approval, approval through the UI executing exactly once with a duplicate `409`,
-role denials and the append-only audit trail. Details are in `docs/operations.md` §4.3.
+role denials and the append-only audit trail. After the LLM failure fix (`LLM_REASONING=false`,
+4096-token budget, distinct `LLM_INVALID_OUTPUT` mapping and tool-result stop rule), the exact
+email-draft request that previously failed completed with a draft and no tool calls, and a
+knowledge query ran one search then answered. Details and CPU timings are in
+`docs/operations.md` §4.3.
 
 ## Security highlights
 

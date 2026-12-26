@@ -96,14 +96,17 @@ call, validated arguments, policy outcome, approval ID, steps/tool results and t
 `app/agents/provider.py` defines a narrow provider interface (`decide(messages) -> AgentDecision`).
 The default (and only) implementation is Ollama via `langchain-ollama` (`ChatOllama`), configured
 by `OLLAMA_BASE_URL`, `OLLAMA_MODEL` (default `qwen3:4b`), `LLM_REASONING`, timeout, temperature
-and token limit. `LLM_TIMEOUT_SECONDS` is the HTTP idle timeout between streamed chunks rather
-than a total turn cap; total generation is bounded by `LLM_MAX_TOKENS`. Thinking models such as
-Qwen3 run with `reasoning=True` so the reasoning stream is separated from the JSON decision;
-non-thinking models (e.g. `llama3.2:3b`) need `LLM_REASONING=false`, because Ollama rejects
-the thinking flag for models that do not support it.
+and token limit. Thinking is disabled by default (`LLM_REASONING=false`) so Qwen3 spends its
+token budget on the JSON decision rather than hidden reasoning; set `LLM_REASONING=true` only
+with a sufficient `LLM_MAX_TOKENS` and expect much longer turns (non-thinking models such as
+`llama3.2:3b` reject the thinking flag and require `false`). `LLM_TIMEOUT_SECONDS` is the HTTP
+idle timeout between streamed chunks rather than a total turn cap; total generation is bounded by
+`LLM_MAX_TOKENS` (default 4096, including reasoning tokens when enabled).
 The response is parsed as JSON and validated by Pydantic (`AgentDecision`, `extra="forbid"`), then
-re-validated independently by the policy engine. Provider failures surface as a generic
-`LLM_UNAVAILABLE` failure — internal errors are never returned to clients.
+re-validated independently by the policy engine. Empty, truncated, malformed or schema-invalid
+output maps to `LLM_INVALID_OUTPUT` (safe message, no action taken); connection, timeout and
+other transport failures map to `LLM_UNAVAILABLE`. Internal exception details are only logged by
+type and never returned to clients.
 
 Tests inject a deterministic `FakeLLMProvider` that replays scripted decisions, so the backend
 suite never needs a running model.
