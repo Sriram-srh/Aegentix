@@ -28,7 +28,7 @@ def get_public_settings(
         agent_max_iterations=s.agent_max_iterations,
         tool_timeout_seconds=s.tool_timeout_seconds,
         llm_provider=s.llm_provider,
-        llm_model=s.ollama_model,
+        llm_model=s.llm_model,
         llm_timeout_seconds=s.llm_timeout_seconds,
         chat_request_max_chars=s.chat_request_max_chars,
         record_title_max=s.record_title_max,

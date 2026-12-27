@@ -25,5 +25,6 @@ class User(TimestampMixin, Base):
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     role: Mapped[Role] = mapped_column(enum_type(Role, "role"), nullable=False, default=Role.VIEWER)
     is_active: Mapped[bool] = mapped_column(nullable=False, default=True)
+    token_version: Mapped[int] = mapped_column(nullable=False, default=1, server_default="1")
 
     sessions: Mapped[list[AgentSession]] = relationship(back_populates="user")

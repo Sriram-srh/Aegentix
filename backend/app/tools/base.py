@@ -112,3 +112,11 @@ class BaseTool(ABC):
     @abstractmethod
     def run(self, ctx: ToolContext, args: Any) -> dict[str, Any]:
         """Execute the tool within a backend-authorized transaction."""
+
+    def preflight(self, ctx: ToolContext, args: Any) -> None:
+        """Run deterministic, side-effect-free checks before approval creation.
+
+        Tools with resource-level constraints (for example record ownership or
+        deletion state) override this. Execution-time validation remains mandatory.
+        """
+        return None

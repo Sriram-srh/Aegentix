@@ -13,7 +13,7 @@ export interface LoadingStateProps {
   className?: string;
 }
 
-/** Inline ledger-style loading state with optional skeleton rows. */
+/** Inline glass-style loading state with optional skeleton rows. */
 export function LoadingState({ label = 'Loading…', rows = 0, className = '' }: LoadingStateProps) {
   return (
     <div role="status" aria-live="polite" className={`space-y-3 ${className}`}>
@@ -22,11 +22,11 @@ export function LoadingState({ label = 'Loading…', rows = 0, className = '' }:
         <span>{label}</span>
       </div>
       {rows > 0 ? (
-        <div className="space-y-2" aria-hidden="true">
+        <div className="space-y-2.5" aria-hidden="true">
           {Array.from({ length: rows }).map((_, index) => (
             <div
               key={index}
-              className="h-10 animate-pulse-soft border border-rule bg-paper-3/50"
+              className="h-11 animate-pulse-soft rounded-2xl border border-rule/70 bg-paper-2/55"
               style={{ animationDelay: `${index * 90}ms` }}
             />
           ))}
@@ -59,19 +59,21 @@ export function ErrorState({
     <div
       role="alert"
       className={[
-        'border border-danger/40 bg-danger-soft/50',
-        compact ? 'p-3.5' : 'p-5',
+        'rounded-2xl border border-danger/35 bg-danger-soft/65 backdrop-blur-md',
+        compact ? 'p-4' : 'p-5',
         className,
       ].join(' ')}
     >
       <div className="flex items-start gap-3">
-        <AlertTriangle aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-danger" />
+        <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-danger/15 text-danger">
+          <AlertTriangle aria-hidden="true" className="h-4 w-4" />
+        </span>
         <div className="min-w-0 flex-1">
           <p className="font-display text-sm font-bold text-ink">{title ?? described.title}</p>
           <p className="mt-1 break-words text-sm leading-relaxed text-ink-2">{described.message}</p>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-ink-3">
             {described.code ? (
-              <span className="border border-rule-strong bg-paper px-1.5 py-0.5 font-mono text-[11px] text-ink-2">
+              <span className="rounded-md border border-rule-strong/60 bg-paper-2/80 px-2 py-0.5 font-mono text-[11px] text-ink-2">
                 {described.code}
               </span>
             ) : null}
@@ -115,15 +117,15 @@ export function EmptyState({
   return (
     <div
       className={[
-        'flex flex-col items-center justify-center border border-dashed border-rule-strong bg-paper/60 text-center',
+        'flex flex-col items-center justify-center rounded-2xl border border-dashed border-rule-strong/75 bg-paper-2/40 text-center',
         compact ? 'px-4 py-7' : 'px-6 py-12',
         className,
       ].join(' ')}
     >
-      <span className="mb-3 inline-flex h-10 w-10 items-center justify-center border border-rule bg-paper-2 text-ink-3">
+      <span className="mb-3 inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-white/80 bg-paper-2/80 text-info shadow-glass-sm dark:border-white/10">
         <Icon aria-hidden="true" className="h-5 w-5" />
       </span>
-      <p className="font-display text-base font-bold text-ink">{title}</p>
+      <p className="font-display text-base font-semibold text-ink">{title}</p>
       {description ? (
         <div className="mt-1.5 max-w-md text-sm leading-relaxed text-ink-2">{description}</div>
       ) : null}

@@ -17,12 +17,12 @@ export function ToolCard({ tool, canManage, onRequestToggle, busy = false }: Too
   const switchLabelId = `tool-state-${tool.id}`;
   return (
     <article
-      className={`flex h-full flex-col border bg-paper-2 transition-colors ${
-        tool.is_enabled ? 'border-rule' : 'border-rule-strong'
+      className={`glass-primary flex h-full flex-col overflow-hidden transition-all duration-150 hover:-translate-y-0.5 ${
+        tool.is_enabled ? '' : 'opacity-85'
       }`}
       aria-labelledby={`tool-name-${tool.id}`}
     >
-      <div className="flex items-start justify-between gap-3 border-b border-rule px-4 py-3.5">
+      <div className="flex items-start justify-between gap-3 border-b border-rule/75 px-5 py-4">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h3
@@ -73,7 +73,7 @@ export function ToolCard({ tool, canManage, onRequestToggle, busy = false }: Too
         </div>
       </dl>
 
-      <div className="flex items-center justify-between gap-3 border-t border-rule bg-paper px-4 py-3">
+      <div className="flex items-center justify-between gap-3 border-t border-rule/75 bg-paper-3/40 px-5 py-3.5">
         {canManage ? (
           <>
             <label
@@ -118,8 +118,8 @@ export function ToolGroupHeading({
   icon?: typeof Wrench;
 }) {
   return (
-    <div className="mb-3 flex items-start gap-2.5">
-      <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center border border-rule bg-paper-2 text-ink-3">
+    <div className="mb-4 flex items-start gap-3">
+      <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
         <Icon aria-hidden="true" className="h-4 w-4" />
       </span>
       <div>

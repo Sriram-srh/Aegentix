@@ -1,4 +1,6 @@
-/** Formatting helpers. All timestamps are rendered in UTC for consistency with the backend. */
+/** Formatting helpers. All timestamps are rendered in IST (UTC+05:30) using 12-hour AM/PM format. */
+
+const IST_OFFSET_MS = (5 * 60 + 30) * 60 * 1000;
 
 const MONTHS = [
   'Jan',
@@ -25,26 +27,44 @@ function parseDate(value: string | null | undefined): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-/** "25 Dec 2026, 14:03 UTC" */
+function toIstParts(date: Date) {
+  const ist = new Date(date.getTime() + IST_OFFSET_MS);
+  const hours24 = ist.getUTCHours();
+  const period = hours24 >= 12 ? 'PM' : 'AM';
+  const hours12 = hours24 % 12 === 0 ? 12 : hours24 % 12;
+  return {
+    day: pad2(ist.getUTCDate()),
+    month: MONTHS[ist.getUTCMonth()] ?? '',
+    year: ist.getUTCFullYear(),
+    hours: pad2(hours12),
+    minutes: pad2(ist.getUTCMinutes()),
+    seconds: pad2(ist.getUTCSeconds()),
+    period,
+  };
+}
+
+/** "25 Dec 2026, 07:33 PM IST" */
 export function formatDateTime(value: string | null | undefined): string {
   const date = parseDate(value);
   if (!date) return '—';
-  const month = MONTHS[date.getUTCMonth()] ?? '';
-  return `${pad2(date.getUTCDate())} ${month} ${date.getUTCFullYear()}, ${pad2(date.getUTCHours())}:${pad2(date.getUTCMinutes())} UTC`;
+  const { day, month, year, hours, minutes, period } = toIstParts(date);
+  return `${day} ${month} ${year}, ${hours}:${minutes} ${period} IST`;
 }
 
-/** "25 Dec 2026, 14:03:09 UTC" */
+/** "25 Dec 2026, 07:33:09 PM IST" */
 export function formatDateTimeFull(value: string | null | undefined): string {
   const date = parseDate(value);
   if (!date) return '—';
-  return `${formatDateTime(value).replace(' UTC', '')}:${pad2(date.getUTCSeconds())} UTC`;
+  const { day, month, year, hours, minutes, seconds, period } = toIstParts(date);
+  return `${day} ${month} ${year}, ${hours}:${minutes}:${seconds} ${period} IST`;
 }
 
-/** "14:03:09 UTC" */
+/** "07:33:09 PM IST" */
 export function formatTime(value: string | null | undefined): string {
   const date = parseDate(value);
   if (!date) return '—';
-  return `${pad2(date.getUTCHours())}:${pad2(date.getUTCMinutes())}:${pad2(date.getUTCSeconds())} UTC`;
+  const { hours, minutes, seconds, period } = toIstParts(date);
+  return `${hours}:${minutes}:${seconds} ${period} IST`;
 }
 
 /** Short relative label such as "just now", "4m ago", "3d ago". */

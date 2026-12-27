@@ -12,6 +12,13 @@ class AuditEvent(StrEnum):
     USER_LOGOUT = "user_logout"
     USER_ROLE_CHANGED = "user_role_changed"
     USER_STATUS_CHANGED = "user_status_changed"
+    PASSWORD_CHANGED = "password_changed"
+    PASSWORD_CHANGE_FAILED = "password_change_failed"
+    PASSWORD_RESET_REQUESTED = "password_reset_requested"
+    PASSWORD_RESET_APPROVED = "password_reset_approved"
+    PASSWORD_RESET_REJECTED = "password_reset_rejected"
+    PASSWORD_RESET_COMPLETED = "password_reset_completed"
+    PASSWORD_RESET_FAILED = "password_reset_failed"
     CSRF_VALIDATION_FAILED = "csrf_validation_failed"
 
     AGENT_EXECUTION_STARTED = "agent_execution_started"

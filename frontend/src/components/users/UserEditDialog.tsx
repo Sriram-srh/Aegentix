@@ -121,7 +121,7 @@ export function UserEditDialog({ user, currentUserId, onClose, onSaved }: UserEd
             </div>
           ) : null}
 
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 border border-rule bg-paper px-3.5 py-3 text-sm">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 rounded-xl border border-rule bg-paper-2/70 px-4 py-3 text-sm">
             <dt className="text-ink-3">Username</dt>
             <dd className="font-mono text-ink">{user.username}</dd>
             <dt className="text-ink-3">Email</dt>
@@ -133,7 +133,7 @@ export function UserEditDialog({ user, currentUserId, onClose, onSaved }: UserEd
           {isSelf ? (
             <div
               role="note"
-              className="flex items-start gap-2.5 border border-warn/50 bg-warn-soft/50 px-3.5 py-3 text-sm leading-relaxed text-ink"
+              className="flex items-start gap-2.5 rounded-xl border border-warn/45 bg-warn-soft/65 px-3.5 py-3 text-sm leading-relaxed text-ink"
             >
               <UserCog aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-warn" />
               <span>
@@ -157,7 +157,7 @@ export function UserEditDialog({ user, currentUserId, onClose, onSaved }: UserEd
             ))}
           </SelectInput>
 
-          <div className="flex items-start justify-between gap-4 border border-rule bg-paper px-3.5 py-3">
+          <div className="flex items-start justify-between gap-4 rounded-xl border border-rule bg-paper-2/70 px-4 py-3.5">
             <div>
               <p
                 id={`user-active-label-${user.id}`}
@@ -199,7 +199,7 @@ export function UserEditDialog({ user, currentUserId, onClose, onSaved }: UserEd
 
           <ul className="space-y-2.5 text-sm leading-relaxed">
             {roleChanged ? (
-              <li className="border border-rule bg-paper px-3.5 py-3">
+              <li className="rounded-xl border border-rule bg-paper-2/70 px-4 py-3">
                 <p className="eyebrow mb-1.5">Role change</p>
                 <div className="flex flex-wrap items-center gap-2">
                   <RoleBadge role={user.role} />
@@ -215,7 +215,7 @@ export function UserEditDialog({ user, currentUserId, onClose, onSaved }: UserEd
               </li>
             ) : null}
             {activeChanged ? (
-              <li className="border border-rule bg-paper px-3.5 py-3">
+              <li className="rounded-xl border border-rule bg-paper-2/70 px-4 py-3">
                 <p className="eyebrow mb-1.5">Account status</p>
                 <p className="font-display font-semibold text-ink">
                   {active ? 'Reactivate account' : 'Deactivate account'}

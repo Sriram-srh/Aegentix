@@ -13,7 +13,7 @@ from app.core.config import Settings
 from app.core.exceptions import AuthError, ForbiddenError
 from app.core.permissions import Permission, has_permission
 from app.core.runtime import Runtime
-from app.core.security import decode_access_token
+from app.core.security import decode_access_token_claims
 from app.models.user import User
 
 bearer_scheme = HTTPBearer(auto_error=False, description="Optional Bearer JWT for API clients")
@@ -63,12 +63,14 @@ def get_current_user(
     token, method = _extract_token(request, credentials)
     if not token:
         raise AuthError("Authentication is required.")
-    user_id = decode_access_token(token, settings)
+    user_id, token_version = decode_access_token_claims(token, settings)
     user = db.get(User, user_id)
     if user is None:
         raise AuthError("Invalid or expired access token.", code="INVALID_TOKEN")
     if not user.is_active:
         raise AuthError("This account is disabled.", code="ACCOUNT_DISABLED")
+    if token_version != user.token_version:
+        raise AuthError("Your session has expired. Please sign in again.", code="TOKEN_EXPIRED")
     request.state.auth_method = method
     request.state.user_id = user.id
     return user

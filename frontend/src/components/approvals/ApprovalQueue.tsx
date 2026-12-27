@@ -31,8 +31,8 @@ export function ApprovalQueue({
   onRetry,
 }: ApprovalQueueProps) {
   return (
-    <section aria-labelledby="approval-queue-heading" className="border border-rule bg-paper-2">
-      <div className="flex items-center justify-between gap-3 border-b border-rule px-4 py-3.5">
+    <section aria-labelledby="approval-queue-heading" className="glass-primary overflow-hidden">
+      <div className="flex items-center justify-between gap-3 border-b border-rule/75 px-5 py-4">
         <div>
           <p className="eyebrow mb-1">Queue</p>
           <h2 id="approval-queue-heading" className="font-display text-base font-bold text-ink">
@@ -83,7 +83,7 @@ export function ApprovalQueue({
               />
             </div>
           ) : null}
-          <ul className="divide-y divide-rule" aria-label="Pending approval requests">
+          <ul className="divide-y divide-rule/70" aria-label="Pending approval requests">
             {items.map((item) => {
               const selected = item.id === selectedId;
               const countdown = formatCountdown(item.expires_at, now);
@@ -96,10 +96,10 @@ export function ApprovalQueue({
                     aria-current={selected ? 'true' : undefined}
                     data-testid={`approval-queue-item-${item.id}`}
                     className={[
-                      'relative block w-full px-4 py-3 text-left transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent',
+                      'relative block w-full px-5 py-3.5 text-left transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent',
                       selected
-                        ? 'bg-paper-3 before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-accent'
-                        : 'hover:bg-paper-3/60',
+                        ? 'bg-gradient-to-r from-[#FF853D]/15 to-transparent before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-r-full before:bg-accent'
+                        : 'hover:bg-paper-2/60',
                     ].join(' ')}
                   >
                     <div className="flex items-center justify-between gap-2">

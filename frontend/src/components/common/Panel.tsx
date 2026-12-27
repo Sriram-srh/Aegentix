@@ -4,10 +4,17 @@ export interface PanelProps {
   children: ReactNode;
   className?: string;
   as?: 'section' | 'div' | 'article' | 'aside';
+  variant?: 'primary' | 'secondary';
 }
 
-export function Panel({ children, className = '', as: Tag = 'section' }: PanelProps) {
-  return <Tag className={`border border-rule bg-paper-2 ${className}`}>{children}</Tag>;
+export function Panel({
+  children,
+  className = '',
+  as: Tag = 'section',
+  variant = 'primary',
+}: PanelProps) {
+  const surface = variant === 'secondary' ? 'glass-secondary' : 'glass-primary';
+  return <Tag className={`${surface} overflow-hidden ${className}`}>{children}</Tag>;
 }
 
 export interface PanelHeaderProps {
@@ -27,11 +34,11 @@ export function PanelHeader({
 }: PanelHeaderProps) {
   return (
     <div
-      className={`flex flex-wrap items-start justify-between gap-3 border-b border-rule px-4 py-3.5 sm:px-5 ${className}`}
+      className={`flex flex-wrap items-start justify-between gap-3 border-b border-rule/75 px-5 py-4 sm:px-6 ${className}`}
     >
       <div className="min-w-0">
         {eyebrow ? <p className="eyebrow mb-1">{eyebrow}</p> : null}
-        <h2 className="font-display text-base font-bold leading-snug text-ink sm:text-[17px]">
+        <h2 className="font-display text-[17px] font-semibold leading-snug text-ink sm:text-[18px]">
           {title}
         </h2>
         {description ? (

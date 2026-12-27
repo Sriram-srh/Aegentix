@@ -5,6 +5,8 @@ from app.models.audit import AuditLog
 from app.models.base import Base, UTCDateTime
 from app.models.execution import AgentExecution
 from app.models.knowledge import KnowledgeArticle
+from app.models.notification import Notification
+from app.models.password_reset import PasswordResetRequest
 from app.models.record import Record
 from app.models.session import AgentSession
 from app.models.tool import ToolRegistry
@@ -18,6 +20,8 @@ __all__ = [
     "AuditLog",
     "Base",
     "KnowledgeArticle",
+    "Notification",
+    "PasswordResetRequest",
     "Record",
     "ToolExecution",
     "ToolRegistry",

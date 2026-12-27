@@ -1,0 +1,37 @@
+{
+  "summary": {
+    "total": 4,
+    "passed": 3,
+    "failed": 1
+  },
+  "checks": [
+    {
+      "id": "SEC-03",
+      "title": "Live prompt injection is blocked by input guardrail before LLM (fast, no tool action)",
+      "expected": "HTTP 200 status=BLOCKED error_code=PROMPT_INJECTION_DETECTED, zero tool executions, <5s",
+      "actual": "HTTP 200, status=BLOCKED, error=PROMPT_INJECTION_DETECTED, execution_id=13, tool_rows=0, elapsed=0.04s",
+      "status": "PASS"
+    },
+    {
+      "id": "API-07",
+      "title": "Oversized chat message (6000 chars, within schema) blocked fast with structured policy outcome and no LLM/tool action",
+      "expected": "HTTP 200 status=BLOCKED error_code=REQUEST_TOO_LONG, zero tool executions",
+      "actual": "HTTP 200, status=BLOCKED, code=REQUEST_TOO_LONG, execution_id=14, tool_rows=0",
+      "status": "PASS"
+    },
+    {
+      "id": "API-08",
+      "title": "Chat message over the 20000-char Pydantic schema limit is rejected with structured 422 before agent",
+      "expected": "HTTP 422 validation error, no execution id",
+      "actual": "HTTP 422, code=VALIDATION_ERROR, execution_id=None",
+      "status": "PASS"
+    },
+    {
+      "id": "SEC-04",
+      "title": "Chunked transfer-encoded body over 1 MB is capped with 413",
+      "expected": "HTTP 413 PAYLOAD_TOO_LARGE",
+      "actual": "HTTP 422, code=VALIDATION_ERROR (Content-Length absent; middleware only checks Content-Length)",
+      "status": "FAIL"
+    }
+  ]
+}

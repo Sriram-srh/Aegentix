@@ -10,22 +10,22 @@ export interface PageHeaderProps {
 
 export function PageHeader({ eyebrow, title, description, actions, meta }: PageHeaderProps) {
   return (
-    <header className="mb-6 border-b border-rule pb-5 sm:mb-8">
+    <header className="mb-6 sm:mb-8">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <div className="min-w-0">
-          <p className="eyebrow mb-2">{eyebrow}</p>
-          <h1 className="font-display text-[28px] font-extrabold leading-[1.05] tracking-[-0.02em] text-ink sm:text-[34px]">
+          <p className="eyebrow mb-1.5">{eyebrow}</p>
+          <h1 className="font-display text-[28px] font-bold leading-[1.1] tracking-[-0.025em] text-ink sm:text-[32px]">
             {title}
           </h1>
           {description ? (
-            <div className="mt-2.5 max-w-2xl text-[15px] leading-relaxed text-ink-2">
+            <div className="mt-2 max-w-2xl text-[14.5px] leading-relaxed text-ink-2">
               {description}
             </div>
           ) : null}
         </div>
-        {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+        {actions ? <div className="flex flex-wrap items-center gap-2.5">{actions}</div> : null}
       </div>
-      {meta ? <div className="mt-4">{meta}</div> : null}
+      {meta ? <div className="mt-3.5">{meta}</div> : null}
     </header>
   );
 }

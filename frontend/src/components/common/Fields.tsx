@@ -26,7 +26,7 @@ function FieldChrome({ id, label, hideLabel, hint, error, optional, children }: 
       <label htmlFor={id} className={hideLabel ? 'sr-only' : 'field-label'}>
         {label}
         {optional ? (
-          <span className="ml-1.5 normal-case tracking-normal text-ink-3">(optional)</span>
+          <span className="ml-1.5 font-normal text-ink-3">(optional)</span>
         ) : null}
       </label>
       {children}
@@ -63,11 +63,12 @@ export interface TextInputProps extends InputHTMLAttributes<HTMLInputElement> {
   hint?: ReactNode;
   error?: string | null;
   optional?: boolean;
+  leading?: ReactNode;
   trailing?: ReactNode;
 }
 
 export const TextInput = forwardRef<HTMLInputElement, TextInputProps>(function TextInput(
-  { label, hideLabel, hint, error, optional, trailing, id, className = '', ...rest },
+  { label, hideLabel, hint, error, optional, leading, trailing, id, className = '', ...rest },
   ref,
 ) {
   const autoId = useId();
@@ -82,16 +83,21 @@ export const TextInput = forwardRef<HTMLInputElement, TextInputProps>(function T
       optional={optional}
     >
       <div className="relative">
+        {leading ? (
+          <div className="pointer-events-none absolute inset-y-0 left-3.5 z-10 flex items-center text-ink-2">
+            {leading}
+          </div>
+        ) : null}
         <input
           ref={ref}
           id={inputId}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy(inputId, error, hint)}
-          className={`field-input ${trailing ? 'pr-11' : ''} ${className}`}
+          className={`field-input ${leading ? 'pl-10' : ''} ${trailing ? 'pr-11' : ''} ${className}`}
           {...rest}
         />
         {trailing ? (
-          <div className="absolute inset-y-0 right-1 flex items-center">{trailing}</div>
+          <div className="absolute inset-y-0 right-1.5 z-10 flex items-center">{trailing}</div>
         ) : null}
       </div>
     </FieldChrome>

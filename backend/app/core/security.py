@@ -38,13 +38,20 @@ def needs_rehash(password_hash: str) -> bool:
         return False
 
 
-def create_access_token(user_id: int, settings: Settings, *, now: datetime | None = None) -> tuple[str, int]:
+def create_access_token(
+    user_id: int,
+    settings: Settings,
+    *,
+    token_version: int = 1,
+    now: datetime | None = None,
+) -> tuple[str, int]:
     """Create a short-lived signed JWT access token and return (token, expires_in)."""
     issued_at = ensure_utc(now) if now else utcnow()
     expires_in = settings.access_token_expire_seconds
     expires_at = issued_at + timedelta(seconds=expires_in)
     payload = {
         "sub": str(user_id),
+        "tv": token_version,
         "iat": int(issued_at.timestamp()),
         "exp": int(expires_at.timestamp()),
         "jti": uuid.uuid4().hex,
@@ -54,8 +61,8 @@ def create_access_token(user_id: int, settings: Settings, *, now: datetime | Non
     return token, expires_in
 
 
-def decode_access_token(token: str, settings: Settings) -> int:
-    """Validate a JWT and return the user id. Raises AuthError on any problem."""
+def decode_access_token_claims(token: str, settings: Settings) -> tuple[int, int]:
+    """Validate a JWT and return (user_id, token_version). Raises AuthError on any problem."""
     try:
         payload = jwt.decode(
             token,
@@ -68,13 +75,22 @@ def decode_access_token(token: str, settings: Settings) -> int:
         subject = payload.get("sub")
         if not isinstance(subject, str) or not subject.isdigit():
             raise AuthError("Invalid or expired access token.", code="INVALID_TOKEN")
-        return int(subject)
+        raw_tv = payload.get("tv", 1)
+        if not isinstance(raw_tv, int) or isinstance(raw_tv, bool) or raw_tv < 1:
+            raise AuthError("Invalid or expired access token.", code="INVALID_TOKEN")
+        return int(subject), raw_tv
     except AuthError:
         raise
     except jwt.ExpiredSignatureError as exc:
         raise AuthError("Your session has expired. Please sign in again.", code="TOKEN_EXPIRED") from exc
     except jwt.PyJWTError as exc:
         raise AuthError("Invalid or expired access token.", code="INVALID_TOKEN") from exc
+
+
+def decode_access_token(token: str, settings: Settings) -> int:
+    """Validate a JWT and return the user id. Raises AuthError on any problem."""
+    user_id, _ = decode_access_token_claims(token, settings)
+    return user_id
 
 
 def generate_csrf_token() -> str:

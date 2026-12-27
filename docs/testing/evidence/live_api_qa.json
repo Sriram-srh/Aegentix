@@ -1,0 +1,241 @@
+{
+  "summary": {
+    "total": 33,
+    "passed": 32,
+    "failed": 0,
+    "not_implemented": 1
+  },
+  "checks": [
+    {
+      "id": "AUTH-01-arjun",
+      "title": "Seeded QA account arjun logs in with expected role",
+      "expected": "HTTP 200 and role ADMIN",
+      "actual": "HTTP 200, role=ADMIN",
+      "status": "PASS"
+    },
+    {
+      "id": "AUTH-01-priya",
+      "title": "Seeded QA account priya logs in with expected role",
+      "expected": "HTTP 200 and role OPERATOR",
+      "actual": "HTTP 200, role=OPERATOR",
+      "status": "PASS"
+    },
+    {
+      "id": "AUTH-01-karthik",
+      "title": "Seeded QA account karthik logs in with expected role",
+      "expected": "HTTP 200 and role VIEWER",
+      "actual": "HTTP 200, role=VIEWER",
+      "status": "PASS"
+    },
+    {
+      "id": "AUTH-02",
+      "title": "Login using email identifier",
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "status": "PASS"
+    },
+    {
+      "id": "AUTH-03",
+      "title": "Wrong password and unknown account return identical generic 401",
+      "expected": "Both HTTP 401 with identical error envelope",
+      "actual": "wrong_pw=401/INVALID_CREDENTIALS, unknown=401/INVALID_CREDENTIALS",
+      "status": "PASS"
+    },
+    {
+      "id": "AUTH-04",
+      "title": "Malformed or incomplete login payload is rejected without trace",
+      "expected": "HTTP 422 (or 400) structured error, no stack trace",
+      "actual": "malformed=422, missing_field=422",
+      "status": "PASS"
+    },
+    {
+      "id": "AUTH-05",
+      "title": "Registration creates VIEWER, rejects role injection/duplicates/weak passwords",
+      "expected": "201 VIEWER; extra role rejected 422; duplicate 409; weak password 422",
+      "actual": "register=201/VIEWER, role_inject=422, duplicate=409, weak=422",
+      "status": "PASS"
+    },
+    {
+      "id": "AUTH-06",
+      "title": "Login sets HttpOnly access cookie and readable CSRF companion cookie",
+      "expected": "Access HttpOnly; CSRF readable; SameSite=Lax; Path=/; Secure=false in dev",
+      "actual": "access={'httponly': True, 'secure': False, 'samesite': 'lax', 'path_root': True, 'max_age_present': True}, csrf={'httponly': False, 'secure': False, 'samesite': 'lax', 'path_root': True, 'max_age_present': True}",
+      "status": "PASS"
+    },
+    {
+      "id": "AUTH-07",
+      "title": "JWT acceptance is strict (cookie/bearer) and tampered/alg-none/malformed tokens fail",
+      "expected": "cookie/bearer 200; missing/tampered/none/malformed 401",
+      "actual": "cookie=200, bearer=200, missing=401, tamper=401/INVALID_TOKEN, alg_none=401/INVALID_TOKEN, garbage=401/INVALID_TOKEN",
+      "status": "PASS"
+    },
+    {
+      "id": "AUTH-08",
+      "title": "Cookie-auth logout enforces Origin + double-submit CSRF",
+      "expected": "missing/wrong token/wrong origin 403; valid 200 and clears both cookies",
+      "actual": "no_csrf=403/CSRF_VALIDATION_FAILED, wrong_token=403, wrong_origin=403, valid=200, cleared_access=True, cleared_csrf=True",
+      "status": "PASS"
+    },
+    {
+      "id": "AUTH-09",
+      "title": "Server-side revocation of access token after logout",
+      "expected": "Old token rejected (token revocation/denylist)",
+      "actual": "logout cleared browser cookies; replaying captured JWT returns HTTP 200 until expiry (stateless MVP design)",
+      "status": "NOT IMPLEMENTED"
+    },
+    {
+      "id": "RBAC-01",
+      "title": "User administration is ADMIN-only",
+      "expected": "statuses {'arjun': 200, 'priya': 403, 'karthik': 403}",
+      "actual": "statuses {'arjun': 200, 'priya': 403, 'karthik': 403}",
+      "status": "PASS"
+    },
+    {
+      "id": "RBAC-02",
+      "title": "Audit log API is ADMIN-only",
+      "expected": "statuses {'arjun': 200, 'priya': 403, 'karthik': 403}",
+      "actual": "statuses {'arjun': 200, 'priya': 403, 'karthik': 403}",
+      "status": "PASS"
+    },
+    {
+      "id": "RBAC-03",
+      "title": "Pending approvals visible to ADMIN/OPERATOR, denied to VIEWER",
+      "expected": "statuses {'arjun': 200, 'priya': 200, 'karthik': 403}",
+      "actual": "statuses {'arjun': 200, 'priya': 200, 'karthik': 403}",
+      "status": "PASS"
+    },
+    {
+      "id": "RBAC-04",
+      "title": "Tool registry is readable by every authenticated role",
+      "expected": "statuses {'arjun': 200, 'priya': 200, 'karthik': 200}",
+      "actual": "statuses {'arjun': 200, 'priya': 200, 'karthik': 200}",
+      "status": "PASS"
+    },
+    {
+      "id": "RBAC-05",
+      "title": "Settings/dashboard are authenticated for all roles",
+      "expected": "statuses {'arjun': 200, 'priya': 200, 'karthik': 200}",
+      "actual": "statuses {'arjun': 200, 'priya': 200, 'karthik': 200}",
+      "status": "PASS"
+    },
+    {
+      "id": "RBAC-06",
+      "title": "Dashboard is authenticated for all roles",
+      "expected": "statuses {'arjun': 200, 'priya': 200, 'karthik': 200}",
+      "actual": "statuses {'arjun': 200, 'priya': 200, 'karthik': 200}",
+      "status": "PASS"
+    },
+    {
+      "id": "RBAC-07",
+      "title": "Only ADMIN can toggle tool enablement; tool metadata is immutable",
+      "expected": "OPERATOR/VIEWER 403; ADMIN 200; metadata change rejected 422",
+      "actual": "priya=403, karthik=403, admin=200/enabled=True, metadata_change=422",
+      "status": "PASS"
+    },
+    {
+      "id": "RBAC-08",
+      "title": "Role changes apply immediately to existing sessions and self-demotion is blocked",
+      "expected": "promoted session gains approvals access; restored session loses it; self-change 409",
+      "actual": "promote=200, pending_as_operator=200, restore=200, pending_as_viewer=403, self_demote=409",
+      "status": "PASS"
+    },
+    {
+      "id": "API-01",
+      "title": "Unknown route and wrong method use structured error envelope",
+      "expected": "404 and 405 with {error:{code,message}} and no trace",
+      "actual": "unknown=404/NOT_FOUND, method=405/METHOD_NOT_ALLOWED",
+      "status": "PASS"
+    },
+    {
+      "id": "API-02",
+      "title": "Oversized request body is capped with structured 413",
+      "expected": "HTTP 413 PAYLOAD_TOO_LARGE, no endpoint processing",
+      "actual": "HTTP 413/PAYLOAD_TOO_LARGE",
+      "status": "PASS"
+    },
+    {
+      "id": "API-03",
+      "title": "Pagination bounds are validated",
+      "expected": "page_size=101 and page=0 return 422",
+      "actual": "page_size=101 -> 422, page=0 -> 422",
+      "status": "PASS"
+    },
+    {
+      "id": "API-04",
+      "title": "Security headers and no-store caching on auth responses",
+      "expected": "nosniff/DENY/referrer/permissions/CORP present; /auth/me Cache-Control no-store",
+      "actual": "missing=[], /auth/me cache-control=no-store, /health cache-control=None",
+      "status": "PASS"
+    },
+    {
+      "id": "API-05",
+      "title": "CORS allows only configured origins and supports credentials",
+      "expected": "allowed origin echoed with credentials=true; disallowed origin not echoed",
+      "actual": "allowed_status=200, allowed_origin=http://localhost:5173, bad_status=400, bad_origin=None",
+      "status": "PASS"
+    },
+    {
+      "id": "SEC-01",
+      "title": "SQL injection payloads in filters/login are inert",
+      "expected": "Users query returns zero matches; SQLi login 401; DB user count unchanged",
+      "actual": "users_sqli=200/total=0, login_sqli=401, user_count=4",
+      "status": "PASS"
+    },
+    {
+      "id": "API-06",
+      "title": "Chat schema rejects empty message and extra privilege fields",
+      "expected": "HTTP 422 before agent/LLM",
+      "actual": "HTTP 422/VALIDATION_ERROR",
+      "status": "PASS"
+    },
+    {
+      "id": "DB-01",
+      "title": "QA database is migrated to the current Alembic head",
+      "expected": "alembic_version equals latest migration revision",
+      "actual": "alembic_version=0002_audit_append_only, head_file=0002_audit_append_only",
+      "status": "PASS"
+    },
+    {
+      "id": "DB-02",
+      "title": "Schema contains foreign key constraints",
+      "expected": "All 11 FK constraints present",
+      "actual": "fk_count=11",
+      "status": "PASS"
+    },
+    {
+      "id": "DB-03",
+      "title": "Core uniqueness constraints exist for users/tools/idempotency",
+      "expected": "users username/email and tool_registry tool_name unique; tool_executions idempotency unique",
+      "actual": "unique_indexes=['alembic_version_pkc', 'checkpoint_blobs_pkey', 'checkpoint_migrations_pkey', 'checkpoint_writes_pkey', 'checkpoints_pkey', 'ix_tool_registry_tool_name', 'ix_users_email', 'ix_users_username', 'pk_agent_executions', 'pk_agent_sessions', 'pk_approval_requests', 'pk_audit_logs'], constraint_count=16",
+      "status": "PASS"
+    },
+    {
+      "id": "AUDIT-01",
+      "title": "Audit log is append-only at database level (UPDATE/DELETE/TRUNCATE blocked)",
+      "expected": "All three statements rejected by trigger",
+      "actual": "blocked=[True, True, True]",
+      "status": "PASS"
+    },
+    {
+      "id": "AUDIT-02",
+      "title": "Auth, registration, CSRF failure, role change and tool toggle are audited",
+      "expected": "required event types present: ['csrf_validation_failed', 'tool_enabled', 'user_login_failed', 'user_login_succeeded', 'user_registered', 'user_role_changed']",
+      "actual": "event_types={'csrf_validation_failed': 3, 'tool_enabled': 1, 'user_login_failed': 3, 'user_login_succeeded': 5, 'user_logout': 1, 'user_registered': 1, 'user_role_changed': 2}",
+      "status": "PASS"
+    },
+    {
+      "id": "AUDIT-03",
+      "title": "Passwords and JWT-shaped tokens never appear in audit/user/execution data",
+      "expected": "0 raw password matches and 0 JWT-shaped strings in audit details",
+      "actual": "password_matches=0, jwt_like_in_audit=0",
+      "status": "PASS"
+    },
+    {
+      "id": "AUTH-10",
+      "title": "Repeated failed logins trigger HTTP 429 with Retry-After",
+      "expected": "Eventually returns 429 with Retry-After header and structured error",
+      "actual": "attempts_until_429=11, statuses_tail=[401, 401, 429], retry_after=41",
+      "status": "PASS"
+    }
+  ]
+}

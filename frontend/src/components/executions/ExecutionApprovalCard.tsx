@@ -27,10 +27,10 @@ export function ExecutionApprovalCard({
 
   return (
     <article
-      className="border border-rule-strong bg-paper-2"
+      className="glass-primary overflow-hidden"
       aria-label={`Approval ${approval.id}`}
     >
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-rule bg-paper-3/50 px-4 py-3">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-rule/75 bg-paper-3/45 px-5 py-3.5">
         <div>
           <p className="eyebrow mb-0.5">Approval #{approval.id}</p>
           <p className="break-all font-mono text-sm font-semibold text-ink">
@@ -107,18 +107,18 @@ export function ExecutionApprovalCard({
         ) : null}
       </dl>
 
-      <div className="border-t border-rule px-4 py-3">
+      <div className="border-t border-rule/75 px-5 py-3">
         <details className="group">
           <summary className="cursor-pointer select-none font-display text-[13px] font-semibold text-ink-2 transition-colors hover:text-ink">
             Sealed payload (SHA-256 bound)
           </summary>
-          <pre className="mt-2 max-h-56 overflow-auto border border-rule bg-paper px-3 py-2.5 font-mono text-[12px] leading-relaxed text-ink whitespace-pre">
+          <pre className="mt-2 max-h-56 overflow-auto rounded-xl border border-rule bg-paper-2/70 px-3.5 py-2.5 font-mono text-[12px] leading-relaxed text-ink whitespace-pre">
             {formatJson(approval.action_payload)}
           </pre>
         </details>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-rule bg-paper px-4 py-2.5 text-[12.5px]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-rule/75 bg-paper-3/35 px-5 py-3 text-[12.5px]">
         {isPending ? (
           isOwnRequest ? (
             <span className="text-ink-2">

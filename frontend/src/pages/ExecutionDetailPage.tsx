@@ -128,7 +128,7 @@ export function ExecutionDetailPage() {
           <>
             <Link
               to="/executions"
-              className="inline-flex h-9 items-center gap-1.5 border border-rule-strong bg-paper-2 px-3 font-display text-[13px] font-semibold text-ink transition-colors hover:border-ink-3 hover:bg-paper-3"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/75 bg-paper-2/75 px-3 font-display text-[13px] font-semibold text-ink shadow-glass-sm backdrop-blur-md transition-colors hover:border-rule-strong hover:bg-paper-2 dark:border-white/15"
             >
               <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" />
               All executions
@@ -155,7 +155,7 @@ export function ExecutionDetailPage() {
       />
 
       {loading && !detail ? (
-        <div className="border border-rule bg-paper-2 p-5">
+        <div className="glass-primary p-5">
           <LoadingState label={`Loading execution #${id}…`} rows={6} />
         </div>
       ) : error && !detail ? (
@@ -184,7 +184,7 @@ export function ExecutionDetailPage() {
           {/* Status strip */}
           <section
             aria-label="Execution status"
-            className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border border-rule-strong bg-paper-2 px-4 py-3.5 sm:px-5"
+            className="glass-primary flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4"
           >
             <div className="flex flex-wrap items-center gap-2.5">
               <ExecutionStatusBadge status={detail.execution_status} />
@@ -267,7 +267,7 @@ export function ExecutionDetailPage() {
                     {detail.response}
                   </p>
                 ) : detail.execution_status === 'PENDING_APPROVAL' ? (
-                  <div className="flex items-start gap-2.5 border border-accent/45 bg-accent-soft/50 px-3.5 py-3 text-sm leading-relaxed text-ink">
+                  <div className="flex items-start gap-2.5 rounded-2xl border border-accent/40 bg-accent-soft/60 px-4 py-3.5 text-sm leading-relaxed text-ink">
                     <ShieldAlert
                       aria-hidden="true"
                       className="mt-0.5 h-4 w-4 shrink-0 text-accent"

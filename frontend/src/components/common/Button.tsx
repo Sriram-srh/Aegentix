@@ -4,6 +4,7 @@ import { Loader2 } from 'lucide-react';
 export type ButtonVariant =
   | 'primary'
   | 'secondary'
+  | 'outline'
   | 'ghost'
   | 'subtle'
   | 'danger'
@@ -21,24 +22,26 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary:
-    'border-accent bg-accent text-accent-ink hover:bg-accent/90 active:bg-accent focus-visible:ring-accent',
+    'border-transparent btn-orange-gradient focus-visible:ring-accent',
   secondary:
-    'border-rule-strong bg-paper-2 text-ink hover:border-ink-3 hover:bg-paper-3 focus-visible:ring-accent',
+    'border-white/75 bg-paper-2/70 text-ink shadow-glass-sm backdrop-blur-md hover:bg-paper-2/95 hover:border-rule-strong dark:border-white/15 dark:bg-paper-2/70 dark:hover:bg-paper-3/85 focus-visible:ring-accent',
+  outline:
+    'border-rule-strong bg-transparent text-ink hover:bg-paper-2/60 hover:border-ink-3 focus-visible:ring-accent',
   ghost:
-    'border-transparent bg-transparent text-ink-2 hover:bg-paper-3 hover:text-ink focus-visible:ring-accent',
+    'border-transparent bg-transparent text-ink-2 hover:bg-paper-2/65 hover:text-ink focus-visible:ring-accent',
   subtle:
-    'border-rule bg-paper-3/60 text-ink hover:border-rule-strong hover:bg-paper-3 focus-visible:ring-accent',
+    'border-rule bg-paper-3/70 text-ink hover:border-rule-strong hover:bg-paper-3 focus-visible:ring-accent',
   danger:
-    'border-danger/70 bg-transparent text-danger hover:border-danger hover:bg-danger hover:text-paper-2 focus-visible:ring-danger',
+    'border-danger/55 bg-danger-soft/45 text-danger hover:border-danger hover:bg-danger hover:text-white focus-visible:ring-danger',
   'danger-solid':
-    'border-danger bg-danger text-paper-2 hover:bg-danger/90 focus-visible:ring-danger',
+    'border-danger bg-danger text-white shadow-sm hover:bg-danger/90 focus-visible:ring-danger',
 };
 
 const SIZES: Record<ButtonSize, string> = {
-  sm: 'h-8 px-3 text-[13px] gap-1.5',
-  md: 'h-10 px-4 text-sm gap-2',
-  lg: 'h-11 px-5 text-[15px] gap-2',
-  icon: 'h-9 w-9 p-0 text-sm gap-0',
+  sm: 'h-8 px-3 text-[13px] gap-1.5 rounded-xl',
+  md: 'h-10 px-4 text-sm gap-2 rounded-xl',
+  lg: 'h-11 px-5 text-[15px] gap-2 rounded-xl',
+  icon: 'h-9 w-9 p-0 text-sm gap-0 rounded-xl',
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
@@ -64,7 +67,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={[
-        'inline-flex select-none items-center justify-center whitespace-nowrap border font-display font-semibold tracking-[0.02em] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-paper disabled:cursor-not-allowed disabled:opacity-55',
+        'inline-flex select-none items-center justify-center whitespace-nowrap border font-display font-semibold tracking-[0.01em] transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-paper disabled:cursor-not-allowed disabled:opacity-55',
         VARIANTS[variant],
         SIZES[size],
         fullWidth ? 'w-full' : '',

@@ -36,7 +36,7 @@ interface FactProps {
 
 function Fact({ label, children, className = '' }: FactProps) {
   return (
-    <div className={`bg-paper-2 px-4 py-3 ${className}`}>
+    <div className={`glass-secondary rounded-2xl px-4 py-3 ${className}`}>
       <dt className="eyebrow mb-1">{label}</dt>
       <dd className="break-words text-sm text-ink">{children}</dd>
     </div>
@@ -89,10 +89,10 @@ export function ApprovalDossier({
   return (
     <article
       aria-labelledby="dossier-title"
-      className="border border-rule-strong bg-paper-2 shadow-seal"
+      className="glass-primary overflow-hidden"
     >
       {/* Dossier header strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule-strong bg-paper-3/70 px-4 py-3 sm:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule/75 bg-paper-3/45 px-5 py-3.5 sm:px-6">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <p className="eyebrow">Approval dossier</p>
           <span className="font-mono text-[12px] text-ink-2">
@@ -156,7 +156,7 @@ export function ApprovalDossier({
         ) : null}
 
         {/* Facts grid */}
-        <dl className="mt-5 grid grid-cols-1 gap-px border border-rule bg-rule sm:grid-cols-2 xl:grid-cols-3">
+        <dl className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           <Fact label="Requested by">
             <span className="font-mono">
               {approval.requested_by_username ?? `user #${approval.requested_by}`}
@@ -247,7 +247,7 @@ export function ApprovalDossier({
             <CopyButton value={approval.payload_hash} label="Copy hash" />
           </div>
 
-          <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 border border-rule-strong bg-paper px-3 py-2">
+          <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-rule bg-paper-2/70 px-3.5 py-2.5">
             <span className="eyebrow flex items-center gap-1.5">
               <ShieldCheck aria-hidden="true" className="h-3.5 w-3.5 text-accent" />
               SHA-256
@@ -280,7 +280,7 @@ export function ApprovalDossier({
         {/* Resolved status explanation */}
         {!isPending && explanation ? (
           <div
-            className={`mt-6 flex items-start gap-3 border px-4 py-3.5 ${
+            className={`mt-6 flex items-start gap-3 rounded-2xl border px-4 py-3.5 ${
               explanation.tone === 'ok'
                 ? 'border-ok/45 bg-ok-soft/50'
                 : explanation.tone === 'danger'
@@ -300,7 +300,7 @@ export function ApprovalDossier({
         {outcomeMatches ? (
           <section
             aria-labelledby="decision-outcome-heading"
-            className="mt-4 border border-rule-strong bg-paper p-4"
+            className="glass-secondary mt-4 rounded-2xl p-4"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 id="decision-outcome-heading" className="font-display text-sm font-bold text-ink">
@@ -328,9 +328,9 @@ export function ApprovalDossier({
 
         {/* Decision area */}
         {isPending ? (
-          <section aria-label="Review decision" className="mt-6 border-t-2 border-ink pt-5">
+          <section aria-label="Review decision" className="mt-6 border-t border-rule/80 pt-5">
             {expired ? (
-              <div className="flex flex-wrap items-center justify-between gap-3 border border-warn/50 bg-warn-soft/50 px-4 py-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-warn/45 bg-warn-soft/65 px-4 py-3.5">
                 <div className="flex items-start gap-2.5">
                   <Clock aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-warn" />
                   <div>
@@ -350,7 +350,7 @@ export function ApprovalDossier({
                 ) : null}
               </div>
             ) : isOwnRequest ? (
-              <div className="flex items-start gap-3 border border-info/45 bg-info-soft/40 px-4 py-3.5">
+              <div className="flex items-start gap-3 rounded-2xl border border-info/45 bg-info-soft/55 px-4 py-3.5">
                 <ShieldAlert aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-info" />
                 <div>
                   <p className="font-display text-sm font-bold text-ink">

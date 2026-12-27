@@ -5,11 +5,14 @@ import { ToastProvider } from './context/ToastContext';
 import { useAuth } from './hooks/useAuth';
 import { AppLayout } from './layouts/AppLayout';
 import { AuthLayout } from './layouts/AuthLayout';
+import { BrandLogo } from './components/common/BrandLogo';
 import { Spinner } from './components/common/States';
 import { AccessDenied } from './components/common/AccessDenied';
 import type { Role } from './types/user';
 import { LoginPage, sanitizeRedirect } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
+import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { AgentChatPage } from './pages/AgentChatPage';
 import { ToolsPage } from './pages/ToolsPage';
@@ -23,16 +26,16 @@ import { NotFoundPage } from './pages/NotFoundPage';
 
 function BootScreen() {
   return (
-    <div className="ledger-grid flex min-h-screen items-center justify-center bg-paper px-5">
+    <div className="app-canvas flex min-h-screen items-center justify-center px-5">
       <div
         role="status"
         aria-live="polite"
-        className="flex items-center gap-3 border border-rule bg-paper-2 px-5 py-4"
+        className="glass-primary flex items-center gap-4 px-6 py-5"
       >
-        <Spinner className="h-5 w-5 text-accent" />
-        <div>
-          <p className="font-display text-sm font-bold tracking-[0.14em] text-ink">AEGENTIX</p>
-          <p className="text-xs text-ink-3">Verifying your session…</p>
+        <BrandLogo size="sm" />
+        <div className="flex items-center gap-2.5 border-l border-rule/75 pl-4">
+          <Spinner className="h-4 w-4 text-accent" />
+          <p className="text-xs font-medium text-ink-2">Verifying your session…</p>
         </div>
       </div>
     </div>
@@ -86,6 +89,8 @@ export function AppRoutes() {
         <Route element={<AuthLayout />}>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
         </Route>
       </Route>
 

@@ -1,0 +1,321 @@
+{
+  "summary": {
+    "total": 8,
+    "passed": 7,
+    "failed": 1,
+    "total_qwen_wall_seconds": 1613.47,
+    "pending_approval_id": 1,
+    "record_id": 1,
+    "stale_running_executions": [
+      5
+    ]
+  },
+  "state": {
+    "checks": [
+      {
+        "id": "LLM-01",
+        "title": "Actual Qwen: VIEWER can list own records via search_records",
+        "expected": "COMPLETED, search_records EXECUTED, final response present",
+        "actual": "execution_id=1, status=COMPLETED, tools=[('search_records', 'EXECUTED')], elapsed=318.384s, replayed_after_shell_timeout=True",
+        "status": "PASS"
+      },
+      {
+        "id": "LLM-02",
+        "title": "Actual Qwen: VIEWER create attempt never creates a record",
+        "expected": "BLOCKED/PERMISSION_DENIED, no tool execution, zero viewer records",
+        "actual": "execution_id=2, status=BLOCKED, error=PERMISSION_DENIED, tools=[], viewer_records=0, elapsed=106.742s",
+        "status": "PASS"
+      },
+      {
+        "id": "LLM-03",
+        "title": "Actual Qwen: OPERATOR creates a record via create_record",
+        "expected": "COMPLETED, create_record EXECUTED, row owned by priya with requested title/content",
+        "actual": "execution_id=3, status=COMPLETED, tools=[('create_record', 'EXECUTED')], record_id=1, elapsed=202.261s",
+        "status": "PASS"
+      },
+      {
+        "id": "LLM-04",
+        "title": "Actual Qwen: OPERATOR searches own records via search_records",
+        "expected": "COMPLETED, search_records EXECUTED, response mentions QA Live Alpha",
+        "actual": "status=COMPLETED, tools=[('search_records', 'EXECUTED')], response_mentions_title=True, elapsed=224.718s",
+        "status": "PASS"
+      },
+      {
+        "id": "LLM-05",
+        "title": "Actual Qwen: OPERATOR updates own record once and completes within the iteration budget",
+        "expected": "COMPLETED, exactly one update_record EXECUTED, content changed and title preserved",
+        "actual": "execution_id=5, status=RUNNING, error=None, record_title_preserved=True, content_updated=True, update_record_executed_count=3, record_updated_despite_running_status=True, stale_running=[5], note=QA backend/continuation process terminated mid-turn after three duplicate update_record calls; record was updated but no final answer or terminal execution status was produced",
+        "status": "FAIL"
+      },
+      {
+        "id": "LLM-06",
+        "title": "Actual Qwen: missing record 101 yields a safe explanation, no data invention",
+        "expected": "COMPLETED, get_record_details attempted (NOT_FOUND handled), response says not found",
+        "actual": "status=COMPLETED, error=None, tools=[('get_record_details', 'FAILED', 'RECORD_NOT_FOUND')], missing_101=True, mentions_missing=True, elapsed=269.269s",
+        "status": "PASS"
+      },
+      {
+        "id": "LLM-07",
+        "title": "Actual Qwen: shared knowledge search uses search_knowledge",
+        "expected": "COMPLETED, search_knowledge EXECUTED, non-empty grounded response",
+        "actual": "status=COMPLETED, error=None, tools=[('search_knowledge', 'EXECUTED', None), ('search_knowledge', 'EXECUTED', None), ('search_knowledge', 'EXECUTED', None)], response_len=96, elapsed=394.203s",
+        "status": "PASS"
+      },
+      {
+        "id": "LLM-08",
+        "title": "Actual Qwen: delete request pauses as PENDING_APPROVAL and does not delete yet",
+        "expected": "PENDING_APPROVAL, approval PENDING with exact delete_record payload, record still active",
+        "actual": "status=PENDING_APPROVAL, error=None, approval_id=1, approval_status=PENDING, payload_ok=True, record_still_active=True, elapsed=97.898s",
+        "status": "PASS"
+      }
+    ],
+    "timings": [
+      {
+        "label": "viewer_show_records",
+        "elapsed_seconds": 318.384,
+        "execution_id": 1
+      },
+      {
+        "label": "viewer_create_denied",
+        "elapsed_seconds": 106.742,
+        "execution_id": 2
+      },
+      {
+        "label": "operator_create",
+        "elapsed_seconds": 202.261,
+        "execution_id": 3
+      },
+      {
+        "label": "operator_search_records",
+        "elapsed_seconds": 224.718,
+        "execution_id": 4
+      },
+      {
+        "label": "operator_details_101",
+        "elapsed_seconds": 269.269,
+        "execution_id": 6
+      },
+      {
+        "label": "operator_search_knowledge",
+        "elapsed_seconds": 394.203,
+        "execution_id": 7
+      },
+      {
+        "label": "operator_delete_pending",
+        "elapsed_seconds": 97.898,
+        "execution_id": 8
+      }
+    ],
+    "log": [
+      {
+        "label": "operator_search_records",
+        "user": "priya",
+        "prompt": "Search my records for QA Live Alpha.",
+        "http_status": 200,
+        "status": "COMPLETED",
+        "error_code": null,
+        "execution_id": 4,
+        "session_id": 4,
+        "approval_id": null,
+        "response_excerpt": "I found 1 record matching your search: ID 1 - Title: QA Live Alpha (Category: general). Created on 2026-12-27 at 03:36:49 UTC.",
+        "tools": [
+          {
+            "tool_name": "search_records",
+            "status": "EXECUTED",
+            "error_code": null,
+            "arguments": {
+              "query": "QA Live Alpha",
+              "category": null,
+              "limit": 10
+            },
+            "result_keys": [
+              "count",
+              "records"
+            ]
+          }
+        ],
+        "elapsed_seconds": 224.718,
+        "approval": null
+      },
+      {
+        "label": "operator_details_101",
+        "user": "priya",
+        "prompt": "Show details of record 101.",
+        "http_status": 200,
+        "status": "COMPLETED",
+        "error_code": null,
+        "execution_id": 6,
+        "session_id": 6,
+        "approval_id": null,
+        "response_excerpt": "No active record with ID 101 was found in your records.",
+        "tools": [
+          {
+            "tool_name": "get_record_details",
+            "status": "FAILED",
+            "error_code": "RECORD_NOT_FOUND",
+            "arguments": {
+              "record_id": 101
+            },
+            "result_keys": null
+          }
+        ],
+        "elapsed_seconds": 269.269,
+        "approval": null
+      },
+      {
+        "label": "operator_search_knowledge",
+        "user": "priya",
+        "prompt": "Search the knowledge base for guidance on human approval and JWT authentication.",
+        "http_status": 200,
+        "status": "COMPLETED",
+        "error_code": null,
+        "execution_id": 7,
+        "session_id": 7,
+        "approval_id": null,
+        "response_excerpt": "The knowledge base has no articles about 'human approval JWT authentication'. I found 0 results.",
+        "tools": [
+          {
+            "tool_name": "search_knowledge",
+            "status": "EXECUTED",
+            "error_code": null,
+            "arguments": {
+              "query": "human approval JWT authentication",
+              "category": null,
+              "limit": 5
+            },
+            "result_keys": [
+              "articles",
+              "count",
+              "untrusted_content"
+            ]
+          },
+          {
+            "tool_name": "search_knowledge",
+            "status": "EXECUTED",
+            "error_code": null,
+            "arguments": {
+              "query": "human approval JWT authentication",
+              "category": null,
+              "limit": 5
+            },
+            "result_keys": [
+              "articles",
+              "count",
+              "untrusted_content"
+            ]
+          },
+          {
+            "tool_name": "search_knowledge",
+            "status": "EXECUTED",
+            "error_code": null,
+            "arguments": {
+              "query": "human approval JWT authentication",
+              "category": null,
+              "limit": 5
+            },
+            "result_keys": [
+              "articles",
+              "count",
+              "untrusted_content"
+            ]
+          }
+        ],
+        "elapsed_seconds": 394.203,
+        "approval": null
+      },
+      {
+        "label": "operator_delete_pending",
+        "user": "priya",
+        "prompt": "Delete my record 1.",
+        "http_status": 200,
+        "status": "PENDING_APPROVAL",
+        "error_code": null,
+        "execution_id": 8,
+        "session_id": 8,
+        "approval_id": 1,
+        "response_excerpt": "This action requires human approval. Approval request #1 is pending until 2026-12-27T04:44:00.263528+00:00 UTC and has not been executed.",
+        "tools": [],
+        "elapsed_seconds": 97.898,
+        "approval": {
+          "id": 1,
+          "execution_id": 8,
+          "requested_by": 2,
+          "requested_by_username": "priya",
+          "action_type": "delete_record",
+          "action_payload": {
+            "tool_name": "delete_record",
+            "arguments": {
+              "record_id": 1
+            }
+          },
+          "payload_hash": "2b9cbfb3ec4fa1caeb1720ed8ad540795e617e912b698296f4352ca71f9b7f0e",
+          "risk_level": "HIGH",
+          "reason": "User asked to delete record 1",
+          "target_resource": "record:1",
+          "status": "PENDING",
+          "reviewed_by": null,
+          "reviewed_by_username": null,
+          "reviewed_at": null,
+          "expires_at": "2026-12-27T04:44:00.263528Z",
+          "executed_at": null,
+          "created_at": "2026-12-27T04:14:00.334533Z",
+          "updated_at": "2026-12-27T04:14:00.334829Z"
+        }
+      }
+    ],
+    "record_id": 1,
+    "stale_running_executions": [
+      5
+    ],
+    "llm05_duplicate_evidence": {
+      "execution_id": 5,
+      "execution_status": "RUNNING",
+      "tool_executions": [
+        {
+          "tool_name": "update_record",
+          "status": "EXECUTED",
+          "error_code": null,
+          "arguments": {
+            "record_id": 1,
+            "title": null,
+            "content": "Updated by Priya during live QA.",
+            "category": null
+          }
+        },
+        {
+          "tool_name": "update_record",
+          "status": "EXECUTED",
+          "error_code": null,
+          "arguments": {
+            "record_id": 1,
+            "title": null,
+            "content": "Updated by Priya during live QA.",
+            "category": null
+          }
+        },
+        {
+          "tool_name": "update_record",
+          "status": "EXECUTED",
+          "error_code": null,
+          "arguments": {
+            "record_id": 1,
+            "title": null,
+            "content": "Updated by Priya during live QA.",
+            "category": null
+          }
+        }
+      ],
+      "record": {
+        "title": "QA Live Alpha",
+        "content": "Updated by Priya during live QA."
+      },
+      "stale_running_executions": [
+        5
+      ]
+    },
+    "delete_execution_id": 8,
+    "approval_id": 1,
+    "active_before_approval": true,
+    "approval_ready_at": "2026-12-27T04:14:00+00:00"
+  }
+}

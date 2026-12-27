@@ -201,7 +201,8 @@ also survives restarts (PostgreSQL `PostgresSaver`, SQLite for local SQLite setu
   and still a reviewer, requester is still active, execution is still `PENDING_APPROVAL`,
   TTL not passed, stored hash matches a freshly computed canonical hash, requester's current
   role still permits the tool, the tool is enabled and the policy still returns
-  `REQUIRE_APPROVAL`, and record ownership. Failures transition the approval and execution to
+  `REQUIRE_APPROVAL`, and record existence/ownership/soft-delete state under a row lock.
+  Failures transition the approval and execution to
   `FAILED` with an audit event (`approval_execution_failed` or `approval_decision_invalid`)
   and never emit `sensitive_operation_executed`.
 * **Exactly-once.** Approved execution uses idempotency key `approval:{approval_id}`;
@@ -216,7 +217,9 @@ also survives restarts (PostgreSQL `PostgresSaver`, SQLite for local SQLite setu
 `tests/integration/test_admin.py`, `tests/security/test_access_control.py`): duplicate
 approvals, reject-after-approve, approve-after-reject, expiry before review, expiry between
 approval and resumption, tampered stored payload, payload swapped with a recomputed hash,
-requester demoted before execution (`PERMISSION_DENIED`), reviewer demoted before execution
+missing/foreign/already-deleted `delete_record` targets blocked before any approval row exists
+(`RECORD_NOT_FOUND` / safe `RECORD_ACCESS_DENIED`), target deleted or ownership changed between
+approval and execution, requester demoted before execution (`PERMISSION_DENIED`), reviewer demoted before execution
 (`REVIEWER_NOT_AUTHORIZED`), requester deactivated before approval (`200` with approval and
 execution `FAILED`, error `USER_INACTIVE`, **no** `sensitive_operation_executed` audit),
 concurrent approvals, and persistence across a fresh `Runtime`/app instance.
@@ -334,9 +337,11 @@ These are deliberate MVP boundaries, documented so they are not mistaken for gua
    is deactivated or deleted; every request re-reads role and `is_active`, so privilege changes
    take effect immediately. Add short-lived tokens + refresh rotation and a `jti` denylist for
    instant logout of stolen tokens.
-3. **Ollama only.** The provider interface is narrow and testable, but no other provider is
-   implemented. Local models can be manipulated by prompt injection; the backend's deterministic
-   layers are the protection, not the model.
+3. **External or local LLM.** Ollama (default) and the Google Gemini API are supported; both
+   are untrusted planners that can be manipulated by prompt injection, so the deterministic
+   layers remain the protection, not the model. Selecting Gemini sends prompts, tool catalogs
+   and tool results to Google's API; keep `GEMINI_API_KEY` in backend-only configuration
+   (never in frontend/VITE variables or logs) and only send data approved for that destination.
 4. **Heuristic injection detection.** Regex/NFKC-based detection catches common patterns; novel
    phrasing may pass. The policy engine and approvals remain authoritative.
 5. **HTTP in native development.** Local dev runs plain HTTP; cookies are only `Secure` when

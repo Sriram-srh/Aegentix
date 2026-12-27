@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Any, Literal
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from app.agents.prompts import build_agent_messages
 from app.agents.provider import LLMProviderError
@@ -30,6 +31,7 @@ from app.core.time import utcnow
 from app.guardrails.output_validator import validate_final_response
 from app.guardrails.permission_checker import role_can_use_tool
 from app.guardrails.policy_engine import (
+    PolicyDecision,
     PolicyOutcome,
     build_action_payload,
     evaluate_tool_call,
@@ -47,6 +49,7 @@ from app.models.enums import (
 from app.models.execution import AgentExecution
 from app.models.tool import ToolRegistry
 from app.models.user import User
+from app.tools.base import ToolArgumentError, ToolContext, ToolExecutionError
 from app.tools.registry import all_tool_names, get_tool
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -181,6 +184,37 @@ def build_agent_graph(runtime: Runtime) -> StateGraph:
     session_factory = runtime.session_factory
     provider = runtime.llm_provider
     tool_executor = runtime.tool_executor
+
+    def _approval_precondition_error(
+        db: Session,
+        *,
+        user: User,
+        execution_id: int,
+        tool_name: str,
+        validated_arguments: dict[str, Any],
+    ) -> ToolExecutionError | None:
+        """Run a tool's deterministic pre-approval precondition checks."""
+        tool = get_tool(tool_name)
+        if tool is None:
+            return None
+        try:
+            parsed = tool.validate_arguments(validated_arguments)
+        except ToolArgumentError:
+            return ToolExecutionError("INVALID_TOOL_ARGUMENTS", "The proposed tool arguments were invalid.")
+        try:
+            tool.preflight(
+                ToolContext(
+                    db=db,
+                    settings=settings,
+                    user_id=user.id,
+                    role=user.role.value,
+                    execution_id=execution_id,
+                ),
+                parsed,
+            )
+        except ToolExecutionError as exc:
+            return exc
+        return None
 
     # ------------------------------------------------------------------ nodes
     def agent_node(state: AgentState) -> dict[str, Any]:
@@ -340,6 +374,30 @@ def build_agent_graph(runtime: Runtime) -> StateGraph:
                 user_role=user.role,
                 registry_row=registry_row,
             )
+            if (
+                decision.outcome == PolicyOutcome.REQUIRE_APPROVAL
+                and isinstance(tool_name, str)
+                and decision.validated_arguments is not None
+            ):
+                precondition_error = _approval_precondition_error(
+                    db,
+                    user=user,
+                    execution_id=execution_id,
+                    tool_name=tool_name,
+                    validated_arguments=decision.validated_arguments,
+                )
+                if precondition_error is not None:
+                    decision = PolicyDecision(
+                        outcome=PolicyOutcome.BLOCK,
+                        code=precondition_error.code,
+                        message=precondition_error.message,
+                        tool_name=decision.tool_name,
+                        risk_level=decision.risk_level,
+                        required_permission=decision.required_permission,
+                        validated_arguments=None,
+                        approval_required=False,
+                        audit_reason="approval_precondition_failed",
+                    )
             audit_details: dict[str, Any] = {
                 "tool_name": str(tool_name)[:64] if tool_name is not None else None,
                 "outcome": decision.outcome.value,
@@ -493,6 +551,38 @@ def build_agent_graph(runtime: Runtime) -> StateGraph:
                         "final_status": "FAILED",
                         "error_code": "APPROVAL_REQUEST_INVALID",
                         "response": "The approval request could not be created.",
+                    }
+                precondition_error = _approval_precondition_error(
+                    db,
+                    user=user,
+                    execution_id=execution.id,
+                    tool_name=tool_name,
+                    validated_arguments=validated_args,
+                )
+                if precondition_error is not None:
+                    write_audit(
+                        db,
+                        AuditEvent.POLICY_DECISION,
+                        user_id=user.id,
+                        execution_id=execution.id,
+                        outcome=AuditOutcome.DENIED,
+                        resource_type="tool",
+                        resource_id=tool_name,
+                        details={
+                            "decision": "DENY",
+                            "outcome": PolicyOutcome.BLOCK.value,
+                            "code": precondition_error.code,
+                            "reason": "approval_precondition_failed",
+                        },
+                    )
+                    return {
+                        "final_status": "BLOCKED",
+                        "error_code": precondition_error.code,
+                        "response": precondition_error.message,
+                        "policy_outcome": PolicyOutcome.BLOCK.value,
+                        "policy_code": precondition_error.code,
+                        "policy_message": precondition_error.message,
+                        "approval_required": False,
                     }
                 now = utcnow()
                 expires_at = now + timedelta(minutes=settings.approval_ttl_minutes)

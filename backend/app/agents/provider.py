@@ -1,4 +1,4 @@
-"""LLM provider interface and the local Ollama implementation.
+"""LLM provider interface with local Ollama and Google Gemini implementations.
 
 System prompts are built separately. This module only turns messages into a
 validated AgentDecision. Tests use a deterministic fake provider instead.
@@ -7,10 +7,11 @@ validated AgentDecision. Tests use a deterministic fake provider instead.
 from __future__ import annotations
 
 import logging
-from typing import Protocol
+from typing import Any, Protocol
 
 from langchain_core.exceptions import OutputParserException
 from langchain_core.messages import BaseMessage
+from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_ollama import ChatOllama
 from pydantic import ValidationError
 
@@ -47,26 +48,11 @@ class LLMProvider(Protocol):
         ...
 
 
-class OllamaLLMProvider:
-    """Local Ollama chat model using LangChain structured output."""
+class _StructuredLLMProvider:
+    """Shared LangChain structured-output handling and safe failure mapping."""
 
-    def __init__(self, settings: Settings) -> None:
-        self._settings = settings
-
-    def _build_model(self) -> ChatOllama:
-        settings = self._settings
-        return ChatOllama(
-            model=settings.ollama_model,
-            base_url=settings.ollama_base_url,
-            temperature=settings.llm_temperature,
-            num_predict=settings.llm_max_tokens,
-            reasoning=settings.llm_reasoning,
-            validate_model_on_init=False,
-            # Ollama streams tokens through ChatOllama, so the httpx timeout applies per
-            # streamed chunk: it is an idle timeout, not a total turn cap. Total generation
-            # is bounded by num_predict (llm_max_tokens).
-            client_kwargs={"timeout": settings.llm_timeout_seconds},
-        )
+    def _build_model(self) -> Any:  # pragma: no cover - implemented by subclasses
+        raise NotImplementedError
 
     def decide(self, messages: list[BaseMessage]) -> AgentDecision:
         try:
@@ -90,6 +76,54 @@ class OllamaLLMProvider:
             raise LLMProviderError(_UNAVAILABLE_MESSAGE) from exc
 
 
+class OllamaLLMProvider(_StructuredLLMProvider):
+    """Local Ollama chat model using LangChain structured output."""
+
+    def __init__(self, settings: Settings) -> None:
+        self._settings = settings
+
+    def _build_model(self) -> ChatOllama:
+        settings = self._settings
+        return ChatOllama(
+            model=settings.ollama_model,
+            base_url=settings.ollama_base_url,
+            temperature=settings.llm_temperature,
+            num_predict=settings.llm_max_tokens,
+            reasoning=settings.llm_reasoning,
+            validate_model_on_init=False,
+            # Ollama streams tokens through ChatOllama, so the httpx timeout applies per
+            # streamed chunk: it is an idle timeout, not a total turn cap. Total generation
+            # is bounded by num_predict (llm_max_tokens).
+            client_kwargs={"timeout": settings.llm_timeout_seconds},
+        )
+
+
+class GeminiLLMProvider(_StructuredLLMProvider):
+    """Google Gemini API chat model using LangChain structured output."""
+
+    def __init__(self, settings: Settings) -> None:
+        self._settings = settings
+
+    def _build_model(self) -> ChatGoogleGenerativeAI:
+        settings = self._settings
+        api_key = settings.gemini_api_key
+        if api_key is None:
+            raise LLMProviderError(_UNAVAILABLE_MESSAGE)
+        return ChatGoogleGenerativeAI(
+            model=settings.gemini_model,
+            api_key=api_key,
+            temperature=settings.llm_temperature,
+            max_tokens=settings.llm_max_tokens,
+            request_timeout=settings.llm_timeout_seconds,
+            max_retries=2,
+            vertexai=False,
+        )
+
+
 def build_llm_provider(settings: Settings) -> LLMProvider:
-    """Construct the configured provider. Ollama is the only MVP provider."""
-    return OllamaLLMProvider(settings)
+    """Construct the configured provider: local Ollama or Google Gemini."""
+    if settings.llm_provider == "gemini":
+        return GeminiLLMProvider(settings)
+    if settings.llm_provider == "ollama":
+        return OllamaLLMProvider(settings)
+    raise ValueError(f"Unsupported LLM_PROVIDER: {settings.llm_provider}")

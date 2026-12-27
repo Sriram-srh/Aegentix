@@ -48,10 +48,12 @@ describe('presentation role helpers (not a security boundary)', () => {
 });
 
 describe('format helpers', () => {
-  it('renders UTC timestamps consistently', () => {
-    expect(formatDateTime('2026-12-25T14:03:09Z')).toBe('25 Dec 2026, 14:03 UTC');
-    expect(formatDateTimeFull('2026-12-25T14:03:09Z')).toBe('25 Dec 2026, 14:03:09 UTC');
-    expect(formatTime('2026-12-25T14:03:09Z')).toBe('14:03:09 UTC');
+  it('renders IST 12-hour timestamps consistently', () => {
+    expect(formatDateTime('2026-12-25T14:03:09Z')).toBe('25 Dec 2026, 07:33 PM IST');
+    expect(formatDateTimeFull('2026-12-25T14:03:09Z')).toBe('25 Dec 2026, 07:33:09 PM IST');
+    expect(formatTime('2026-12-25T14:03:09Z')).toBe('07:33:09 PM IST');
+    expect(formatDateTime('2026-12-25T18:30:00Z')).toBe('26 Dec 2026, 12:00 AM IST');
+    expect(formatDateTime('2026-12-25T06:30:00Z')).toBe('25 Dec 2026, 12:00 PM IST');
   });
 
   it('returns a dash for missing or invalid timestamps', () => {

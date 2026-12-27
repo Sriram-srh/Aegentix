@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, History } from 'lucide-react';
+import { ArrowRight, History, Layers } from 'lucide-react';
 import { EmptyState } from '../common/States';
 import { ExecutionStatusBadge } from '../common/StatusBadge';
 import type { ExecutionSummary } from '../../types/execution';
@@ -7,13 +7,23 @@ import { formatDateTime, truncate } from '../../utils/format';
 
 export function RecentExecutionsPanel({ items }: { items: ExecutionSummary[] }) {
   return (
-    <section aria-labelledby="recent-executions-heading" className="border border-rule bg-paper-2">
-      <div className="flex items-center justify-between gap-3 border-b border-rule px-4 py-3.5 sm:px-5">
-        <div>
-          <p className="eyebrow mb-1">Ledger</p>
-          <h2 id="recent-executions-heading" className="font-display text-base font-bold text-ink">
-            Recent executions
-          </h2>
+    <section
+      aria-labelledby="recent-executions-heading"
+      className="glass-primary overflow-hidden"
+    >
+      <div className="flex items-center justify-between gap-3 border-b border-rule/75 px-5 py-4">
+        <div className="flex items-center gap-2.5">
+          <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-accent-soft text-accent">
+            <Layers aria-hidden="true" className="h-4 w-4" />
+          </span>
+          <div>
+            <h2
+              id="recent-executions-heading"
+              className="font-display text-[17px] font-semibold text-ink"
+            >
+              Recent executions
+            </h2>
+          </div>
         </div>
         <Link to="/executions" className="link-accent inline-flex items-center gap-1 text-sm">
           View all
@@ -22,7 +32,7 @@ export function RecentExecutionsPanel({ items }: { items: ExecutionSummary[] }) 
       </div>
 
       {items.length === 0 ? (
-        <div className="p-4 sm:p-5">
+        <div className="p-5">
           <EmptyState
             compact
             icon={History}
@@ -31,7 +41,7 @@ export function RecentExecutionsPanel({ items }: { items: ExecutionSummary[] }) 
             action={
               <Link
                 to="/agent"
-                className="inline-flex items-center gap-1.5 border border-accent bg-accent px-3 py-1.5 font-display text-[13px] font-semibold text-accent-ink transition-colors hover:bg-accent/90"
+                className="btn-orange-gradient inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 font-display text-[13px] font-semibold transition-all"
               >
                 Open Agent Chat
               </Link>
@@ -39,16 +49,18 @@ export function RecentExecutionsPanel({ items }: { items: ExecutionSummary[] }) 
           />
         </div>
       ) : (
-        <ul className="divide-y divide-rule">
+        <ul className="divide-y divide-rule/70">
           {items.map((item) => (
             <li key={item.id}>
               <Link
                 to={`/executions/${item.id}`}
-                className="flex items-start justify-between gap-3 px-4 py-3 transition-colors hover:bg-paper-3/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent sm:px-5"
+                className="flex items-center justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-paper-2/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
               >
                 <div className="min-w-0">
-                  <p className="text-sm leading-snug text-ink">{truncate(item.request, 110)}</p>
-                  <p className="num mt-1 font-mono text-[11px] text-ink-3">
+                  <p className="truncate text-sm font-medium text-ink">
+                    {truncate(item.request, 110)}
+                  </p>
+                  <p className="num mt-0.5 font-mono text-[11.5px] text-ink-3">
                     #{item.id} · {formatDateTime(item.started_at)}
                   </p>
                 </div>

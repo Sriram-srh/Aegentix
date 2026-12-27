@@ -29,6 +29,9 @@ def create_db_engine(settings: Settings, url: str | None = None, **engine_kwargs
         kwargs["connect_args"] = {"check_same_thread": False}
     else:
         kwargs["pool_pre_ping"] = True
+        kwargs["pool_recycle"] = 300
+        kwargs["pool_size"] = 5
+        kwargs["max_overflow"] = 5
     kwargs.update(engine_kwargs)
     engine = create_engine(db_url, **kwargs)
 

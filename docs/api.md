@@ -405,7 +405,9 @@ Read-only, non-secret runtime settings:
 }
 ```
 
-No connection strings, keys, tokens or secrets are ever returned.
+With `LLM_PROVIDER=gemini`, the same fields report `"llm_provider": "gemini"` and the configured
+`GEMINI_MODEL` (default `gemini-3.5-flash-lite`). No connection strings, keys, tokens or secrets
+are ever returned.
 
 ## 11. Quick example flow (cookie + CSRF)
 

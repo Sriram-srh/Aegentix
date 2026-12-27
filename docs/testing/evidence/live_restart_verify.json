@@ -1,0 +1,14 @@
+{
+  "summary": {
+    "total": 1,
+    "passed": 1
+  },
+  "checks": [
+    {
+      "id": "REL-01",
+      "title": "Pending approval and workflow survive a full backend restart",
+      "status": "PASS",
+      "actual": "db_approval=PENDING, db_execution=PENDING_APPROVAL, record_active=True, pending_api_contains=True, detail_status=PENDING, checkpoints=56"
+    }
+  ]
+}

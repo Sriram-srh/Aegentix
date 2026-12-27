@@ -18,6 +18,7 @@ import { Button } from '../components/common/Button';
 import { Badge } from '../components/common/Badge';
 import { Panel, PanelHeader } from '../components/common/Panel';
 import { RoleBadge } from '../components/common/StatusBadge';
+import { ChangePasswordPanel } from '../components/settings/ChangePasswordPanel';
 import { EmptyState, ErrorState, LoadingState } from '../components/common/States';
 import type { HealthResponse } from '../types/api';
 import type { PublicSettings } from '../types/settings';
@@ -43,7 +44,7 @@ function Fact({
   wide?: boolean;
 }) {
   return (
-    <div className={`bg-paper-2 px-4 py-3 ${wide ? 'sm:col-span-2' : ''}`}>
+    <div className={`glass-secondary rounded-2xl px-4 py-3 ${wide ? 'sm:col-span-2' : ''}`}>
       <dt className="eyebrow mb-1">{label}</dt>
       <dd
         className={`break-words text-sm leading-relaxed text-ink ${mono ? 'font-mono text-[13px]' : ''}`}
@@ -174,10 +175,10 @@ export function SettingsPage() {
 
       {loading && !settings ? (
         <div className="grid gap-6 xl:grid-cols-2">
-          <div className="border border-rule bg-paper-2 p-5">
+          <div className="glass-primary p-5">
             <LoadingState label="Loading runtime settings…" rows={4} />
           </div>
-          <div className="border border-rule bg-paper-2 p-5">
+          <div className="glass-primary p-5">
             <LoadingState label="Checking platform health…" rows={4} />
           </div>
         </div>
@@ -209,8 +210,10 @@ export function SettingsPage() {
             />
           ) : null}
 
-          <div className="flex items-start gap-3 border border-rule-strong bg-paper-2 px-4 py-3.5 text-sm leading-relaxed text-ink-2">
-            <ShieldCheck aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+          <div className="glass-primary flex items-start gap-3 px-5 py-4 text-sm leading-relaxed text-ink-2">
+            <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
+              <ShieldCheck aria-hidden="true" className="h-4 w-4" />
+            </span>
             <p>
               <span className="font-semibold text-ink">Read-only by design.</span> This page reports
               limits enforced by the backend. API keys, database credentials, signing secrets and
@@ -226,7 +229,7 @@ export function SettingsPage() {
               description="Build identity and live service health reported by the public health check."
               icon={Server}
             >
-              <dl className="grid grid-cols-1 gap-px bg-rule sm:grid-cols-2">
+              <dl className="grid grid-cols-1 gap-3 p-5 sm:grid-cols-2">
                 <Fact label="Application">{settings.app_name}</Fact>
                 <Fact label="Version">{settings.app_version}</Fact>
                 <Fact label="Environment">{settings.environment}</Fact>
@@ -277,7 +280,7 @@ export function SettingsPage() {
               description="The model provider is configurable on the backend. No provider credentials are ever sent to this page."
               icon={Cpu}
             >
-              <dl className="grid grid-cols-1 gap-px bg-rule sm:grid-cols-2">
+              <dl className="grid grid-cols-1 gap-3 p-5 sm:grid-cols-2">
                 <Fact label="LLM provider">{settings.llm_provider}</Fact>
                 <Fact label="Model">{settings.llm_model}</Fact>
                 <Fact label="LLM timeout">{formatNumber(settings.llm_timeout_seconds)} s</Fact>
@@ -301,7 +304,7 @@ export function SettingsPage() {
               description="Time windows and execution limits applied to every request."
               icon={Gauge}
             >
-              <dl className="grid grid-cols-1 gap-px bg-rule sm:grid-cols-2">
+              <dl className="grid grid-cols-1 gap-3 p-5 sm:grid-cols-2">
                 <Fact label="Approval expiry">
                   {formatNumber(settings.approval_ttl_minutes)} minutes
                 </Fact>
@@ -325,7 +328,7 @@ export function SettingsPage() {
               description="Input bounds enforced by request schemas and throttling applied per authenticated user."
               icon={Gauge}
             >
-              <dl className="grid grid-cols-1 gap-px bg-rule sm:grid-cols-2">
+              <dl className="grid grid-cols-1 gap-3 p-5 sm:grid-cols-2">
                 <Fact label="Record title max">
                   {formatNumber(settings.record_title_max)} chars
                 </Fact>
@@ -369,7 +372,7 @@ export function SettingsPage() {
               description="Safe indicators derived from runtime configuration. Secrets are not exposed."
               icon={ShieldCheck}
             >
-              <dl className="grid grid-cols-1 gap-px bg-rule sm:grid-cols-2">
+              <dl className="grid grid-cols-1 gap-3 p-5 sm:grid-cols-2">
                 <Fact label="Cookie Secure flag" mono={false}>
                   <Badge tone={settings.cookie_secure ? 'ok' : 'warn'} dot>
                     {settings.cookie_secure ? 'Enabled' : 'Disabled'}
@@ -464,6 +467,11 @@ export function SettingsPage() {
                 Users page.
               </p>
             </SettingsSection>
+
+            {/* Change password (all roles, own account only) */}
+            <div className="xl:col-span-2">
+              <ChangePasswordPanel />
+            </div>
           </div>
         </div>
       )}

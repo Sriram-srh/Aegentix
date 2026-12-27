@@ -121,8 +121,10 @@ export function ToolsPage() {
         }
       />
 
-      <div className="mb-6 flex items-start gap-3 border border-rule-strong bg-paper-2 px-4 py-3.5">
-        <ShieldCheck aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+      <div className="glass-primary mb-6 flex items-start gap-3 px-5 py-4">
+        <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
+          <ShieldCheck aria-hidden="true" className="h-4 w-4" />
+        </span>
         <div className="text-sm leading-relaxed text-ink-2">
           <p>
             <span className="font-semibold text-ink">Tool metadata is code-defined.</span> Names,
@@ -245,7 +247,7 @@ export function ToolsPage() {
       >
         {pending ? (
           <div className="space-y-3 text-sm leading-relaxed text-ink-2">
-            <div className="flex flex-wrap items-center gap-2 border border-rule bg-paper px-3 py-2">
+            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-rule bg-paper-2/70 px-3.5 py-2.5">
               <span className="font-mono text-[13px] font-semibold text-ink">
                 {pending.tool.tool_name}
               </span>

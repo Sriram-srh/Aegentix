@@ -7,13 +7,13 @@ test.describe('authentication flow', () => {
 
     await page.goto('/');
     await expect(page).toHaveURL(/\/login$/);
-    await expect(page.getByRole('heading', { name: 'Sign in to the console' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Sign in to AEGENTIX' })).toBeVisible();
 
     await page.getByLabel('Username or email').fill('maya.operator');
     await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
     await page.getByRole('button', { name: 'Sign in' }).click();
 
-    await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /The AI proposes/i })).toBeVisible();
     expect(state.authenticated).toBe(true);
     expect(state.user.username).toBe('maya.operator');
 
@@ -41,10 +41,10 @@ test.describe('authentication flow', () => {
     const { state } = await installMockBackend(page, { as: 'ADMIN' });
 
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /The AI proposes/i })).toBeVisible();
 
     await page.reload();
-    await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /The AI proposes/i })).toBeVisible();
 
     await page.getByRole('button', { name: 'Sign out' }).click();
     await expect(page).toHaveURL(/\/login$/);
@@ -85,7 +85,7 @@ test.describe('authenticated helpers', () => {
   test('uiLogin signs in through the real form', async ({ page }) => {
     await installMockBackend(page, { as: null });
     await uiLogin(page, 'admin');
-    await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /The AI proposes/i })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Audit Logs', exact: true })).toBeVisible();
   });
 });

@@ -9,7 +9,7 @@ from __future__ import annotations
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -52,10 +52,12 @@ class Settings(BaseSettings):
     agent_max_iterations: int = Field(default=6, ge=1, le=20)
     tool_timeout_seconds: int = Field(default=10, ge=1, le=120)
 
-    # LLM provider
-    llm_provider: Literal["ollama"] = "ollama"
+    # LLM provider: local Ollama or the Google Gemini API
+    llm_provider: Literal["ollama", "gemini"] = "ollama"
     ollama_base_url: str = "http://127.0.0.1:11434"
     ollama_model: str = "qwen3:4b"
+    gemini_api_key: SecretStr | None = None
+    gemini_model: str = "gemini-3.5-flash-lite"
     llm_timeout_seconds: float = Field(default=300.0, ge=1.0, le=600.0)
     llm_temperature: float = Field(default=0.0, ge=0.0, le=1.0)
     # Local Qwen3 4B works reliably with Ollama thinking disabled: the whole
@@ -89,12 +91,57 @@ class Settings(BaseSettings):
     seed_on_startup: bool = True
     auto_setup_checkpointer: bool = True
 
+    @field_validator("database_url", "migration_database_url", mode="before")
+    @classmethod
+    def _normalize_postgres_driver(cls, value: object) -> object:
+        if not isinstance(value, str):
+            return value
+        trimmed = value.strip()
+        if trimmed.startswith("postgres://"):
+            return "postgresql+psycopg://" + trimmed[len("postgres://") :]
+        if trimmed.startswith("postgresql://"):
+            return "postgresql+psycopg://" + trimmed[len("postgresql://") :]
+        return trimmed
+
+    @field_validator("gemini_api_key", mode="before")
+    @classmethod
+    def _normalise_gemini_api_key(cls, value: object) -> object:
+        if isinstance(value, str):
+            stripped = value.strip()
+            return stripped or None
+        return value
+
     @field_validator("cookie_samesite")
     @classmethod
     def _validate_cookie_samesite(cls, value: str) -> str:
         if value == "none":
             return value
         return value
+
+    @model_validator(mode="after")
+    def _validate_production_security(self) -> Settings:
+        if self.llm_provider == "gemini" and (
+            self.gemini_api_key is None or not self.gemini_api_key.get_secret_value()
+        ):
+            raise ValueError("GEMINI_API_KEY is required when LLM_PROVIDER=gemini.")
+        if "*" in self.cors_origins_list:
+            raise ValueError("Wildcard '*' is not permitted in CORS_ORIGINS.")
+        if self.is_production:
+            lowered_secret = self.jwt_secret_key.lower()
+            if "change-me" in lowered_secret or "replace_with" in lowered_secret:
+                raise ValueError("JWT_SECRET_KEY must be replaced with a secure random secret in production.")
+            if "change-me" in self.database_url.lower() or "replace_with" in self.database_url.lower():
+                raise ValueError("DATABASE_URL must not use placeholder credentials in production.")
+            if self.is_sqlite:
+                raise ValueError("SQLite is not supported when ENVIRONMENT=production; use PostgreSQL.")
+        return self
+
+    @property
+    def llm_model(self) -> str:
+        """Active model name for the configured provider."""
+        if self.llm_provider == "gemini":
+            return self.gemini_model
+        return self.ollama_model
 
     @property
     def is_production(self) -> bool:

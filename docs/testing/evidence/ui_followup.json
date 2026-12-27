@@ -1,0 +1,97 @@
+{
+  "summary": {
+    "total": 13,
+    "passed": 12,
+    "failed": 1,
+    "screenshots": [
+      "ui_desktop_approval_resolved.png",
+      "ui_desktop_execution_completed.png",
+      "ui_desktop_execution_pending.png",
+      "ui_desktop_agent_chat_completed.png",
+      "ui_desktop_approval_rejected.png",
+      "ui_mobile_dashboard_viewer.png",
+      "ui_mobile_viewer_denied.png"
+    ]
+  },
+  "checks": [
+    {
+      "id": "UI-07b",
+      "title": "Resolved approval dossier shows sealed payload/hash and approved-executed explanation (no decision controls)",
+      "status": "PASS",
+      "actual": "approval_id=1, sealed_payload_visible=true, hash_visible=true, executed_once_badge=true, approved_executed_explanation=true, approve_buttons=0, payload_record_id_visible=true"
+    },
+    {
+      "id": "UI-06b",
+      "title": "Requester sees completed execution ledger with delete_record, approval and executed trace",
+      "status": "PASS",
+      "actual": "execution_id=8, delete_trace=true, completed=true, executed=true"
+    },
+    {
+      "id": "UI-06",
+      "title": "Requester sees pending execution ledger parked for human approval with delete trace and sealed approval",
+      "status": "PASS",
+      "actual": "execution_id=10, approval_id=2, delete_trace=true, parked_notice=true, pending_approval_card=true, target_record_visible=true"
+    },
+    {
+      "id": "UI-14",
+      "title": "Live Qwen chat execution renders in browser conversation thread with tool trace and completed status",
+      "status": "PASS",
+      "actual": "session_id=9, execution_id=9, prompt_rendered=true, search_knowledge_trace=true, alerts=0, response_length=776"
+    },
+    {
+      "id": "UI-10-operator",
+      "title": "No unexpected browser console, page, or HTTP errors (expected initial unauthenticated /auth/me 401 excluded)",
+      "status": "PASS",
+      "actual": "console_errors=2, unexpected_console=0, page_errors=0, auth_me_401=2, unexpected_http=[]; operator context"
+    },
+    {
+      "id": "UI-27",
+      "title": "Reviewer rejects pending deletion in UI after confirmation; rejected outcome shown",
+      "status": "FAIL",
+      "actual": "approval_id=2, has_payload=false, dialog_never_execute=true, outcome_visible=true, rejected_text=true"
+    },
+    {
+      "id": "UI-10-admin",
+      "title": "No unexpected browser console, page, or HTTP errors (expected initial unauthenticated /auth/me 401 excluded)",
+      "status": "PASS",
+      "actual": "console_errors=2, unexpected_console=0, page_errors=0, auth_me_401=2, unexpected_http=[]; admin context"
+    },
+    {
+      "id": "UI-16",
+      "title": "Viewer dashboard fits 390px mobile viewport without horizontal overflow",
+      "status": "PASS",
+      "actual": "overflow_px=0"
+    },
+    {
+      "id": "UI-17",
+      "title": "Mobile navigation drawer opens with viewer-safe links only",
+      "status": "PASS",
+      "actual": "approvals_hidden=true, audit_hidden=true, users_hidden=true"
+    },
+    {
+      "id": "UI-18",
+      "title": "Mobile Agent Chat renders without horizontal overflow",
+      "status": "PASS",
+      "actual": "overflow_px=0"
+    },
+    {
+      "id": "UI-19",
+      "title": "Mobile viewer direct /approvals shows Reviewer access required",
+      "status": "PASS",
+      "actual": "access denied screen rendered"
+    },
+    {
+      "id": "UI-20",
+      "title": "Mobile viewer sees tool registry read-only",
+      "status": "PASS",
+      "actual": "switches=0"
+    },
+    {
+      "id": "UI-21",
+      "title": "No unexpected browser console, page, or HTTP errors (expected initial unauthenticated /auth/me 401 excluded)",
+      "status": "PASS",
+      "actual": "console_errors=2, unexpected_console=0, page_errors=0, auth_me_401=2, unexpected_http=[]; viewer mobile context"
+    }
+  ],
+  "fatal": null
+}

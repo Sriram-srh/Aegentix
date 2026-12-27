@@ -194,7 +194,7 @@ export function AuditLogsPage() {
       <PageHeader
         eyebrow="Governance"
         title="Audit Logs"
-        description="Append-only record of authentication events, guardrail decisions, approvals, tool executions and administrative changes. Entries are listed newest first with UTC timestamps."
+        description="Append-only record of authentication events, guardrail decisions, approvals, tool executions and administrative changes. Entries are listed newest first with IST timestamps."
         actions={
           <Button
             variant="secondary"
@@ -219,7 +219,7 @@ export function AuditLogsPage() {
         onSubmit={applyFilters}
         noValidate
         aria-label="Filter audit logs"
-        className="mb-4 border border-rule bg-paper-2 p-4"
+        className="glass-primary mb-5 p-4 sm:p-5"
       >
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <TextInput
@@ -279,9 +279,9 @@ export function AuditLogsPage() {
           </SelectInput>
         </div>
 
-        <div className="mt-3.5 flex flex-wrap items-center justify-between gap-3 border-t border-rule pt-3.5">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-rule/75 pt-3.5">
           <p className="text-[12.5px] text-ink-3">
-            Filters combine with AND · events are shown newest first in UTC.
+            Filters combine with AND · events are shown newest first in IST.
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -306,8 +306,8 @@ export function AuditLogsPage() {
         </div>
       </form>
 
-      <section aria-label="Audit events" className="border border-rule bg-paper-2">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule bg-paper-3/40 px-4 py-3 sm:px-5">
+      <section aria-label="Audit events" className="glass-primary overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule/75 bg-paper-3/40 px-5 py-3.5">
           <p className="text-[13px] text-ink-2" role="status" aria-live="polite">
             {data ? (
               <>
@@ -426,7 +426,7 @@ export function AuditLogsPage() {
                           onClick={() => toggleDetails(log.id)}
                           aria-expanded={expanded}
                           aria-controls={`audit-details-sm-${log.id}`}
-                          className="mt-2.5 inline-flex items-center gap-1 border border-rule-strong bg-paper-2 px-2 py-1 font-display text-[12px] font-semibold text-ink-2 transition-colors hover:border-ink-3 hover:bg-paper-3 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                          className="mt-2.5 inline-flex items-center gap-1 rounded-lg border border-rule bg-paper-2/80 px-2.5 py-1 font-display text-[12px] font-semibold text-ink-2 transition-colors hover:border-rule-strong hover:bg-paper-3 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                         >
                           <ChevronDown
                             aria-hidden="true"
@@ -462,7 +462,7 @@ export function AuditLogsPage() {
               <table className="data-table min-w-[980px]">
                 <thead>
                   <tr>
-                    <th scope="col">Time (UTC)</th>
+                    <th scope="col">Time (IST)</th>
                     <th scope="col">Event</th>
                     <th scope="col">Outcome</th>
                     <th scope="col">Execution</th>

@@ -20,13 +20,28 @@ export function PendingApprovalsPanel({
   const now = useNow(1000);
 
   return (
-    <section aria-labelledby="pending-approvals-heading" className="border border-rule bg-paper-2">
-      <div className="flex items-center justify-between gap-3 border-b border-rule px-4 py-3.5 sm:px-5">
-        <div>
-          <p className="eyebrow mb-1">Human in the loop</p>
-          <h2 id="pending-approvals-heading" className="font-display text-base font-bold text-ink">
-            {canReview ? 'Awaiting your review' : 'Approval queue'}
-          </h2>
+    <section
+      aria-labelledby="pending-approvals-heading"
+      className="glass-primary overflow-hidden"
+    >
+      <div className="flex items-center justify-between gap-3 border-b border-rule/75 px-5 py-4">
+        <div className="flex items-center gap-2.5">
+          <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-accent-soft text-accent">
+            <ShieldCheck aria-hidden="true" className="h-4 w-4" />
+          </span>
+          <div className="flex items-center gap-2">
+            <h2
+              id="pending-approvals-heading"
+              className="font-display text-[17px] font-semibold text-ink"
+            >
+              {canReview ? 'Approval queue' : 'Approval queue'}
+            </h2>
+            {canReview && pendingCount > 0 ? (
+              <span className="num inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-accent px-1.5 font-display text-[11px] font-bold text-white">
+                {pendingCount}
+              </span>
+            ) : null}
+          </div>
         </div>
         {canReview ? (
           <Link to="/approvals" className="link-accent inline-flex items-center gap-1 text-sm">
@@ -37,7 +52,7 @@ export function PendingApprovalsPanel({
       </div>
 
       {!canReview ? (
-        <div className="p-4 sm:p-5">
+        <div className="p-5">
           <EmptyState
             compact
             icon={ShieldCheck}
@@ -51,22 +66,22 @@ export function PendingApprovalsPanel({
           />
         </div>
       ) : approvals.length === 0 ? (
-        <div className="p-4 sm:p-5">
+        <div className="p-5">
           <EmptyState
             compact
             icon={ShieldCheck}
-            title="Queue clear"
-            description="No sensitive actions from other users are waiting for review."
+            title="No pending approvals"
+            description="You're all caught up! No sensitive actions from other users are waiting for review."
           />
         </div>
       ) : (
         <>
-          <ul className="divide-y divide-rule">
+          <ul className="divide-y divide-rule/70">
             {approvals.map((approval) => (
               <li key={approval.id}>
                 <Link
                   to={`/approvals?approval=${approval.id}`}
-                  className="block px-4 py-3 transition-colors hover:bg-paper-3/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent sm:px-5"
+                  className="block px-5 py-3.5 transition-colors hover:bg-paper-2/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-mono text-[13px] font-semibold text-ink">
@@ -111,7 +126,7 @@ export function PendingApprovalsPanel({
             ))}
           </ul>
           {pendingCount > approvals.length ? (
-            <div className="border-t border-rule bg-paper px-4 py-2.5 text-[13px] text-ink-2 sm:px-5">
+            <div className="border-t border-rule/70 bg-paper-3/40 px-5 py-2.5 text-[13px] text-ink-2">
               + {pendingCount - approvals.length} more waiting in the queue.
             </div>
           ) : null}

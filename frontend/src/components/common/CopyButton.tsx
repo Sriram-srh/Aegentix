@@ -61,7 +61,7 @@ export function CopyButton({
       type="button"
       onClick={() => void onCopy()}
       className={[
-        'inline-flex items-center gap-1.5 border border-rule-strong bg-paper-2 px-2 py-1 font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-2 transition-colors hover:border-ink-3 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
+        'inline-flex items-center gap-1.5 rounded-lg border border-rule bg-paper-2/80 px-2.5 py-1 font-display text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-2 transition-colors hover:border-rule-strong hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
         className,
       ].join(' ')}
       aria-label={`${label} to clipboard`}

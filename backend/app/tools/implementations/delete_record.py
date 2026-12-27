@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from pydantic import Field
+from sqlalchemy.orm import Session
 
 from app.core.permissions import Permission
 from app.core.time import utcnow
@@ -16,6 +17,33 @@ from app.tools.implementations._common import record_summary
 
 class DeleteRecordArgs(ToolArguments):
     record_id: int = Field(gt=0)
+
+
+def resolve_delete_target(
+    db: Session,
+    user_id: int,
+    record_id: int,
+    *,
+    lock: bool = False,
+) -> Record:
+    """Resolve an active record the authenticated user is allowed to delete.
+
+    Ownership and deletion checks happen in the backend before any approval is
+    created and again immediately before the soft delete is applied. The denied
+    response never includes record content, owner, or other private metadata.
+    """
+    query = db.query(Record).filter(Record.id == record_id)
+    if lock:
+        query = query.with_for_update()
+    record = query.one_or_none()
+    if record is None:
+        raise ToolExecutionError("RECORD_NOT_FOUND", "The record was not found.")
+    if record.owner_id != user_id:
+        raise ToolExecutionError("RECORD_ACCESS_DENIED", "You do not have access to this record.")
+    if record.deleted_at is not None:
+        # Soft-deleted records are treated like missing records for deletion.
+        raise ToolExecutionError("RECORD_NOT_FOUND", "The record was not found.")
+    return record
 
 
 class DeleteRecordTool(BaseTool):
@@ -31,18 +59,11 @@ class DeleteRecordTool(BaseTool):
     requires_approval = True
     default_enabled = False
 
+    def preflight(self, ctx: ToolContext, args: DeleteRecordArgs) -> None:
+        resolve_delete_target(ctx.db, ctx.user_id, args.record_id)
+
     def run(self, ctx: ToolContext, args: DeleteRecordArgs) -> dict[str, Any]:
-        record = (
-            ctx.db.query(Record)
-            .filter(
-                Record.id == args.record_id,
-                Record.owner_id == ctx.user_id,
-                Record.deleted_at.is_(None),
-            )
-            .one_or_none()
-        )
-        if record is None:
-            raise ToolExecutionError("RECORD_NOT_FOUND", "The record was not found.")
+        record = resolve_delete_target(ctx.db, ctx.user_id, args.record_id, lock=True)
         record.deleted_at = utcnow()
         ctx.db.flush()
         ctx.db.refresh(record)

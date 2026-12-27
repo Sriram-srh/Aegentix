@@ -646,11 +646,11 @@ class TestPayloadIntegrityAndExecutionTimeRevalidation:
         assert db_record(runtime, bob_record).deleted_at is None  # type: ignore[union-attr]
         execution = db_execution(runtime, execution_id)
         assert execution is not None and execution.execution_status == ExecutionStatus.FAILED
-        assert execution.error_code == "RECORD_NOT_FOUND"
+        assert execution.error_code == "RECORD_ACCESS_DENIED"
         rows = db_tools(runtime, execution_id)
         assert len(rows) == 1
         assert rows[0].status == ToolExecutionStatus.FAILED
-        assert rows[0].error_code == "RECORD_NOT_FOUND"
+        assert rows[0].error_code == "RECORD_ACCESS_DENIED"
         assert rows[0].approval_id == approval_id
         types = [e["event_type"] for e in audit_events(runtime, execution_id)]
         assert "approval_approved" in types
@@ -735,6 +735,252 @@ class TestPayloadIntegrityAndExecutionTimeRevalidation:
         assert execution.execution_status == ExecutionStatus.FAILED  # type: ignore[union-attr]
         assert execution.error_code == "REVIEWER_NOT_AUTHORIZED"  # type: ignore[union-attr]
         assert db_tools(runtime, execution_id) == []
+
+
+class TestDeletePreconditionValidation:
+    """delete_record must validate target existence/ownership before approval and at execution."""
+
+    @staticmethod
+    def _propose_delete(member: Member, record_id: int, fake_llm: FakeLLMProvider):
+        fake_llm.enqueue(
+            tool_call("delete_record", {"record_id": record_id}, reason="User asked to delete the record.")
+        )
+        return _chat(member, "Delete my record")
+
+    @staticmethod
+    def _approval_count(runtime: Runtime, execution_id: int | None = None) -> int:
+        with runtime.session_factory() as session:
+            stmt = select(ApprovalRequest)
+            if execution_id is not None:
+                stmt = stmt.where(ApprovalRequest.execution_id == execution_id)
+            return len(session.execute(stmt).scalars().all())
+
+    @staticmethod
+    def _tool_rows(runtime: Runtime, execution_id: int) -> list[ToolExecution]:
+        with runtime.session_factory() as session:
+            rows = list(
+                session.execute(
+                    select(ToolExecution)
+                    .where(ToolExecution.execution_id == execution_id)
+                    .order_by(ToolExecution.id.asc())
+                )
+                .scalars()
+                .all()
+            )
+            for row in rows:
+                session.expunge(row)
+            return rows
+
+    def test_existing_own_record_still_creates_pending_approval(
+        self, team: Team, runtime: Runtime, fake_llm: FakeLLMProvider
+    ) -> None:
+        enable_tool(team.root, "delete_record")
+        record_id = create_record_row(runtime, team.bob.user.id, title="My active record")
+
+        response = self._propose_delete(team.bob, record_id, fake_llm)
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert body["status"] == "PENDING_APPROVAL", body
+        assert body["approval"] is not None
+        assert body["approval"]["status"] == "PENDING"
+        assert body["approval"]["action_payload"] == {
+            "tool_name": "delete_record",
+            "arguments": {"record_id": record_id},
+        }
+        assert self._approval_count(runtime, body["execution_id"]) == 1
+        assert self._tool_rows(runtime, body["execution_id"]) == []
+        assert db_record(runtime, record_id).deleted_at is None  # type: ignore[union-attr]
+
+    def test_nonexistent_record_is_rejected_before_approval(
+        self, team: Team, runtime: Runtime, fake_llm: FakeLLMProvider
+    ) -> None:
+        enable_tool(team.root, "delete_record")
+
+        response = self._propose_delete(team.bob, 999_999, fake_llm)
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert body["status"] == "BLOCKED", body
+        assert body["error_code"] == "RECORD_NOT_FOUND"
+        assert body["approval"] is None
+        assert self._approval_count(runtime, body["execution_id"]) == 0
+        assert self._approval_count(runtime) == 0
+        assert self._tool_rows(runtime, body["execution_id"]) == []
+        events = audit_events(runtime, body["execution_id"])
+        types = [e["event_type"] for e in events]
+        assert "approval_requested" not in types
+        assert "agent_execution_blocked" in types
+        denied = [e for e in events if e["event_type"] == "policy_decision" and e["outcome"] == "DENIED"]
+        assert denied and denied[-1]["event_details"]["code"] == "RECORD_NOT_FOUND"
+
+    def test_other_users_record_is_rejected_without_data_leak_before_approval(
+        self, team: Team, runtime: Runtime, fake_llm: FakeLLMProvider
+    ) -> None:
+        enable_tool(team.root, "delete_record")
+        other_record = create_record_row(
+            runtime,
+            team.dave.user.id,
+            title="Dave private record",
+            content="Top secret content",
+            category="private",
+        )
+
+        response = self._propose_delete(team.bob, other_record, fake_llm)
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert body["status"] == "BLOCKED", body
+        assert body["error_code"] == "RECORD_ACCESS_DENIED"
+        assert body["approval"] is None
+        assert body["response"] == "You do not have access to this record."
+        serialized = response.text
+        for secret_fragment in ("Dave private record", "Top secret content", "dave"):
+            assert secret_fragment not in serialized
+        assert self._approval_count(runtime, body["execution_id"]) == 0
+        assert self._approval_count(runtime) == 0
+        assert self._tool_rows(runtime, body["execution_id"]) == []
+        record = db_record(runtime, other_record)
+        assert record is not None and record.deleted_at is None
+        events = audit_events(runtime, body["execution_id"])
+        types = [e["event_type"] for e in events]
+        assert "approval_requested" not in types
+        assert "agent_execution_blocked" in types
+        denied = [e for e in events if e["event_type"] == "policy_decision" and e["outcome"] == "DENIED"]
+        assert denied and denied[-1]["event_details"]["code"] == "RECORD_ACCESS_DENIED"
+
+    def test_already_soft_deleted_record_is_rejected_before_approval(
+        self, team: Team, runtime: Runtime, fake_llm: FakeLLMProvider
+    ) -> None:
+        enable_tool(team.root, "delete_record")
+        record_id = create_record_row(runtime, team.bob.user.id, title="Already removed")
+        with runtime.session_factory() as session:
+            record = session.get(Record, record_id)
+            assert record is not None
+            record.deleted_at = utcnow()
+            session.commit()
+
+        response = self._propose_delete(team.bob, record_id, fake_llm)
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert body["status"] == "BLOCKED", body
+        assert body["error_code"] == "RECORD_NOT_FOUND"
+        assert body["approval"] is None
+        assert self._approval_count(runtime, body["execution_id"]) == 0
+        assert self._approval_count(runtime) == 0
+        assert self._tool_rows(runtime, body["execution_id"]) == []
+
+    def test_record_soft_deleted_after_approval_fails_execution_safely(
+        self, team: Team, runtime: Runtime, fake_llm: FakeLLMProvider
+    ) -> None:
+        enable_tool(team.root, "delete_record")
+        record_id, body = pending_delete(team, fake_llm, runtime, title="Deleted before review")
+        approval_id = body["approval"]["id"]
+        execution_id = body["execution_id"]
+        assert self._approval_count(runtime, execution_id) == 1
+
+        with runtime.session_factory() as session:
+            record = session.get(Record, record_id)
+            assert record is not None
+            record.deleted_at = utcnow()
+            session.commit()
+
+        approve = team.carol.client.post(
+            f"{API}/approvals/{approval_id}/approve", headers=team.carol.session.headers
+        )
+        assert approve.status_code == 200, approve.text
+        result = approve.json()
+        assert result["approval"]["status"] == "FAILED"
+        assert result["approval"]["executed_at"] is None
+        assert result["execution_status"] == "FAILED"
+        assert result["response"] == "The record was not found."
+
+        execution = db_execution(runtime, execution_id)
+        assert execution is not None
+        assert execution.execution_status == ExecutionStatus.FAILED
+        assert execution.error_code == "RECORD_NOT_FOUND"
+        rows = self._tool_rows(runtime, execution_id)
+        assert len(rows) == 1
+        assert rows[0].approval_id == approval_id
+        assert rows[0].status == ToolExecutionStatus.FAILED
+        assert rows[0].error_code == "RECORD_NOT_FOUND"
+        record = db_record(runtime, record_id)
+        assert record is not None and record.deleted_at is not None
+        types = [e["event_type"] for e in audit_events(runtime, execution_id)]
+        assert "approval_approved" in types
+        assert "approval_execution_failed" in types
+        assert "tool_executed" not in types
+        assert "sensitive_operation_executed" not in types
+
+    def test_record_ownership_changed_after_approval_fails_execution_safely(
+        self, team: Team, runtime: Runtime, fake_llm: FakeLLMProvider
+    ) -> None:
+        enable_tool(team.root, "delete_record")
+        record_id, body = pending_delete(team, fake_llm, runtime, title="Transferred record")
+        approval_id = body["approval"]["id"]
+        execution_id = body["execution_id"]
+
+        with runtime.session_factory() as session:
+            record = session.get(Record, record_id)
+            assert record is not None
+            record.owner_id = team.dave.user.id
+            session.commit()
+
+        approve = team.carol.client.post(
+            f"{API}/approvals/{approval_id}/approve", headers=team.carol.session.headers
+        )
+        assert approve.status_code == 200, approve.text
+        result = approve.json()
+        assert result["approval"]["status"] == "FAILED"
+        assert result["approval"]["executed_at"] is None
+        assert result["execution_status"] == "FAILED"
+        assert result["response"] == "You do not have access to this record."
+        assert "Transferred record" not in approve.text
+        assert "dave" not in approve.text
+
+        execution = db_execution(runtime, execution_id)
+        assert execution is not None
+        assert execution.execution_status == ExecutionStatus.FAILED
+        assert execution.error_code == "RECORD_ACCESS_DENIED"
+        rows = self._tool_rows(runtime, execution_id)
+        assert len(rows) == 1
+        assert rows[0].status == ToolExecutionStatus.FAILED
+        assert rows[0].error_code == "RECORD_ACCESS_DENIED"
+        record = db_record(runtime, record_id)
+        assert record is not None and record.deleted_at is None
+        types = [e["event_type"] for e in audit_events(runtime, execution_id)]
+        assert "approval_approved" in types
+        assert "approval_execution_failed" in types
+        assert "tool_executed" not in types
+
+    def test_approved_valid_deletion_succeeds_and_soft_deletes_exactly_once(
+        self, team: Team, runtime: Runtime, fake_llm: FakeLLMProvider
+    ) -> None:
+        enable_tool(team.root, "delete_record")
+        record_id, body = pending_delete(team, fake_llm, runtime, title="Delete me")
+        approval_id = body["approval"]["id"]
+        execution_id = body["execution_id"]
+
+        approve = team.carol.client.post(
+            f"{API}/approvals/{approval_id}/approve", headers=team.carol.session.headers
+        )
+        assert approve.status_code == 200, approve.text
+        result = approve.json()
+        assert result["approval"]["status"] == "EXECUTED"
+        assert result["execution_status"] == "COMPLETED"
+
+        record = db_record(runtime, record_id)
+        assert record is not None
+        assert record.deleted_at is not None
+        rows = self._tool_rows(runtime, execution_id)
+        assert len(rows) == 1
+        assert rows[0].status == ToolExecutionStatus.EXECUTED
+        assert rows[0].approval_id == approval_id
+        assert rows[0].result is not None and rows[0].result["deleted"] is True
+        execution = db_execution(runtime, execution_id)
+        assert execution is not None
+        assert execution.execution_status == ExecutionStatus.COMPLETED
+        assert execution.error_code is None
+        types = [e["event_type"] for e in audit_events(runtime, execution_id)]
+        assert "tool_executed" in types
+        assert "sensitive_operation_executed" in types
 
 
 class TestPersistenceAndConcurrency:

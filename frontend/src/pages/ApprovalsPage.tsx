@@ -313,7 +313,7 @@ export function ApprovalsPage() {
 
         <div ref={dossierRef} className="min-w-0 scroll-mt-20">
           {selectedId === null ? (
-            <div className="border border-rule bg-paper-2 p-4 sm:p-5">
+            <div className="glass-primary p-5">
               <EmptyState
                 icon={FileSearch}
                 title="Select a request to open its dossier"
@@ -321,11 +321,11 @@ export function ApprovalsPage() {
               />
             </div>
           ) : detailLoading && !detail ? (
-            <div className="border border-rule bg-paper-2 p-5">
+            <div className="glass-primary p-5">
               <LoadingState label={`Loading approval dossier #${selectedId}…`} rows={6} />
             </div>
           ) : detailError && !detail ? (
-            <div className="border border-rule bg-paper-2 p-5">
+            <div className="glass-primary p-5">
               <ErrorState
                 error={detailError}
                 title="The approval dossier could not be loaded"
@@ -337,7 +337,7 @@ export function ApprovalsPage() {
               {decisionFailure ? (
                 <div
                   role="alert"
-                  className="flex items-start justify-between gap-3 border border-danger/50 bg-danger-soft/60 px-4 py-3"
+                  className="flex items-start justify-between gap-3 rounded-2xl border border-danger/45 bg-danger-soft/75 px-4 py-3.5 backdrop-blur-md"
                 >
                   <div className="flex items-start gap-2.5">
                     <ShieldAlert
@@ -408,7 +408,7 @@ export function ApprovalsPage() {
       >
         {detail ? (
           <div className="space-y-3 text-sm leading-relaxed">
-            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 border border-rule bg-paper px-3.5 py-3">
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 rounded-xl border border-rule bg-paper-2/70 px-4 py-3">
               <dt className="text-ink-3">Action</dt>
               <dd className="break-all font-mono font-semibold text-ink">{detail.action_type}</dd>
               <dt className="text-ink-3">Target</dt>

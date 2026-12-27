@@ -59,7 +59,7 @@ export function ConfirmDialog({
         {error ? (
           <div
             role="alert"
-            className="flex items-start gap-2 border border-danger/50 bg-danger-soft/60 px-3 py-2.5 text-sm leading-relaxed text-ink"
+            className="flex items-start gap-2 rounded-xl border border-danger/40 bg-danger-soft/75 px-3.5 py-2.5 text-sm leading-relaxed text-ink"
           >
             <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-danger" />
             <span className="break-words">{error}</span>

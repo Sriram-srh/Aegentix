@@ -9,13 +9,13 @@ export interface BadgeProps {
 }
 
 const TONES: Record<BadgeTone, string> = {
-  neutral: 'border-rule-strong bg-paper-3 text-ink-2',
-  accent: 'border-accent/50 bg-accent-soft text-accent',
-  ok: 'border-ok/45 bg-ok-soft text-ok',
-  warn: 'border-warn/45 bg-warn-soft text-warn',
-  danger: 'border-danger/45 bg-danger-soft text-danger',
-  critical: 'border-critical/45 bg-critical-soft text-critical',
-  info: 'border-info/45 bg-info-soft text-info',
+  neutral: 'border-rule-strong/60 bg-paper-3/85 text-ink-2',
+  accent: 'border-accent/35 bg-accent-soft text-accent',
+  ok: 'border-ok/35 bg-ok-soft text-ok',
+  warn: 'border-warn/35 bg-warn-soft text-warn',
+  danger: 'border-danger/35 bg-danger-soft text-danger',
+  critical: 'border-critical/35 bg-critical-soft text-critical',
+  info: 'border-info/35 bg-info-soft text-info',
 };
 
 const DOTS: Record<BadgeTone, string> = {
@@ -32,7 +32,7 @@ export function Badge({ tone = 'neutral', children, dot = false, className = '' 
   return (
     <span
       className={[
-        'inline-flex items-center gap-1.5 whitespace-nowrap border px-2 py-0.5 font-display text-[11px] font-semibold uppercase leading-5 tracking-[0.08em]',
+        'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 font-display text-[11px] font-semibold uppercase leading-5 tracking-[0.06em]',
         TONES[tone],
         className,
       ].join(' ')}

@@ -6,22 +6,27 @@ import {
   CheckCircle2,
   Clock,
   FileText,
+  History,
+  MessageSquare,
   RefreshCw,
+  Settings,
   ShieldAlert,
   Wrench,
   XCircle,
+  Zap,
 } from 'lucide-react';
 import { dashboardService } from '../services/dashboard';
 import { useAuth } from '../hooks/useAuth';
 import { usePolling } from '../hooks/usePolling';
-import { PageHeader } from '../components/common/PageHeader';
 import { Button } from '../components/common/Button';
 import { EmptyState, ErrorState, LoadingState } from '../components/common/States';
 import { RoleBadge } from '../components/common/StatusBadge';
+import { AiShieldIllustration } from '../components/common/AiShieldIllustration';
 import { MetricGrid, type Metric } from '../components/dashboard/MetricGrid';
 import { RecentExecutionsPanel } from '../components/dashboard/RecentExecutionsPanel';
 import { PendingApprovalsPanel } from '../components/dashboard/PendingApprovalsPanel';
 import { CapabilityPanel } from '../components/dashboard/CapabilityPanel';
+import { PasswordResetRequestsPanel } from '../components/dashboard/PasswordResetRequestsPanel';
 import type { DashboardSummary } from '../types/dashboard';
 import { errorMessage } from '../utils/errors';
 import { formatDateTime } from '../utils/format';
@@ -123,39 +128,53 @@ export function DashboardPage() {
     : [];
 
   return (
-    <div>
-      <PageHeader
-        eyebrow="Operations overview"
-        title="Dashboard"
-        description={
-          <>
-            Signed in as <span className="font-semibold text-ink">{user?.username}</span>. Every
-            count below is scoped to what your account may see.
-          </>
-        }
-        actions={
-          <>
-            {user ? <RoleBadge role={user.role} /> : null}
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => void load('manual')}
-              loading={refreshing}
-              icon={<RefreshCw aria-hidden="true" className="h-3.5 w-3.5" />}
-            >
-              Refresh
-            </Button>
-          </>
-        }
-        meta={
-          updatedAt ? (
-            <p className="text-xs text-ink-3">
-              Last refreshed <span className="font-mono">{formatDateTime(updatedAt)}</span> ·
-              auto-refreshes every 20s
+    <div className="space-y-6">
+      {/* Hero Welcome Banner */}
+      <section className="glass-primary relative overflow-hidden rounded-[24px] p-6 sm:p-8">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-gradient-to-br from-[#FF853D]/25 via-[#F4510B]/15 to-transparent blur-2xl"
+        />
+        <div className="relative flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+          <div className="max-w-2xl">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <p className="text-sm font-medium text-ink-2">
+                Welcome back, <span className="font-semibold text-ink">{user?.username}</span>
+              </p>
+              {user ? <RoleBadge role={user.role} /> : null}
+            </div>
+            <h1 className="mt-2 font-display text-[28px] font-bold leading-[1.12] tracking-[-0.025em] text-ink sm:text-[34px]">
+              The AI proposes.
+              <br />
+              <span className="text-accent">The policy engine</span> authorizes.
+            </h1>
+            <p className="mt-2 text-sm text-ink-2">
+              Humans approve. Secure actions at scale.
             </p>
-          ) : undefined
-        }
-      />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-4 lg:flex-col lg:items-end">
+            <div className="flex items-center gap-2.5">
+              {updatedAt ? (
+                <span className="glass-secondary inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs text-ink-2">
+                  <span className="h-2 w-2 rounded-full bg-ok" aria-hidden="true" />
+                  Last updated <span className="font-mono">{formatDateTime(updatedAt)}</span>
+                </span>
+              ) : null}
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => void load('manual')}
+                loading={refreshing}
+                icon={<RefreshCw aria-hidden="true" className="h-3.5 w-3.5" />}
+              >
+                Refresh
+              </Button>
+            </div>
+            <AiShieldIllustration compact className="hidden lg:flex" />
+          </div>
+        </div>
+      </section>
 
       {loading && !summary ? (
         <div className="space-y-6">
@@ -180,7 +199,7 @@ export function DashboardPage() {
           }
         />
       ) : (
-        <div className="space-y-6 sm:space-y-8">
+        <div className="space-y-6">
           {error ? (
             <ErrorState
               compact
@@ -194,7 +213,7 @@ export function DashboardPage() {
             <MetricGrid metrics={metrics} />
           </section>
 
-          <div className="grid gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+          <div className="grid gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
             <RecentExecutionsPanel items={summary.recent_executions} />
             <PendingApprovalsPanel
               canReview={summary.can_review_approvals}
@@ -203,62 +222,78 @@ export function DashboardPage() {
             />
           </div>
 
+          {summary.can_manage_users ? <PasswordResetRequestsPanel /> : null}
+
           <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
             <CapabilityPanel summary={summary} />
+
+            {/* Quick Actions */}
             <section
               aria-labelledby="quick-actions-heading"
-              className="border border-rule bg-paper-2"
+              className="glass-primary overflow-hidden"
             >
-              <div className="border-b border-rule px-4 py-3.5 sm:px-5">
-                <p className="eyebrow mb-1">Shortcuts</p>
+              <div className="flex items-center gap-2.5 border-b border-rule/75 px-5 py-4">
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-accent-soft text-accent">
+                  <Zap aria-hidden="true" className="h-4 w-4" />
+                </span>
                 <h2
                   id="quick-actions-heading"
-                  className="font-display text-base font-bold text-ink"
+                  className="font-display text-[17px] font-semibold text-ink"
                 >
-                  Where to go next
+                  Quick actions
                 </h2>
               </div>
-              <div className="grid grid-cols-1 gap-px bg-rule sm:grid-cols-2">
+              <div className="grid grid-cols-2 gap-3 p-5 sm:grid-cols-4 xl:grid-cols-2">
                 <Link
                   to="/agent"
-                  className="group bg-paper-2 px-4 py-3.5 transition-colors hover:bg-paper-3/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent sm:px-5"
+                  className="glass-secondary group flex flex-col items-center justify-center rounded-2xl p-4 text-center transition-all duration-150 hover:-translate-y-0.5 hover:border-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
-                  <p className="font-display text-sm font-semibold text-ink">Ask the agent</p>
-                  <p className="mt-0.5 text-[12.5px] leading-snug text-ink-2">
-                    Search records and knowledge, create or update notes, request deletions.
+                  <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-accent-soft text-accent transition-transform group-hover:scale-105">
+                    <MessageSquare aria-hidden="true" className="h-5 w-5" />
+                  </span>
+                  <p className="mt-2.5 font-display text-[13.5px] font-semibold text-ink">
+                    Chat with Agent
                   </p>
+                  <p className="mt-0.5 text-[11.5px] text-ink-3">Ask &amp; propose</p>
                 </Link>
-                <Link
-                  to="/executions"
-                  className="group bg-paper-2 px-4 py-3.5 transition-colors hover:bg-paper-3/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent sm:px-5"
-                >
-                  <p className="font-display text-sm font-semibold text-ink">
-                    Review execution history
-                  </p>
-                  <p className="mt-0.5 text-[12.5px] leading-snug text-ink-2">
-                    Trace requests, policy outcomes, tool calls and approvals.
-                  </p>
-                </Link>
+
                 <Link
                   to="/tools"
-                  className="group bg-paper-2 px-4 py-3.5 transition-colors hover:bg-paper-3/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent sm:px-5"
+                  className="glass-secondary group flex flex-col items-center justify-center rounded-2xl p-4 text-center transition-all duration-150 hover:-translate-y-0.5 hover:border-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
-                  <p className="font-display text-sm font-semibold text-ink">
-                    {summary.tools_enabled} of {summary.tools_total} tools enabled
+                  <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-info-soft text-info transition-transform group-hover:scale-105">
+                    <Wrench aria-hidden="true" className="h-5 w-5" />
+                  </span>
+                  <p className="mt-2.5 font-display text-[13.5px] font-semibold text-ink">
+                    Tools ({summary.tools_enabled}/{summary.tools_total})
                   </p>
-                  <p className="mt-0.5 flex items-center gap-1 text-[12.5px] leading-snug text-ink-2">
-                    <Wrench aria-hidden="true" className="h-3.5 w-3.5" />
-                    Inspect the registry and risk levels.
-                  </p>
+                  <p className="mt-0.5 text-[11.5px] text-ink-3">Inspect registry</p>
                 </Link>
+
+                <Link
+                  to="/executions"
+                  className="glass-secondary group flex flex-col items-center justify-center rounded-2xl p-4 text-center transition-all duration-150 hover:-translate-y-0.5 hover:border-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-warn-soft text-warn transition-transform group-hover:scale-105">
+                    <History aria-hidden="true" className="h-5 w-5" />
+                  </span>
+                  <p className="mt-2.5 font-display text-[13.5px] font-semibold text-ink">
+                    Review execution history
+                  </p>
+                  <p className="mt-0.5 text-[11.5px] text-ink-3">Trace requests &amp; tools</p>
+                </Link>
+
                 <Link
                   to="/settings"
-                  className="group bg-paper-2 px-4 py-3.5 transition-colors hover:bg-paper-3/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent sm:px-5"
+                  className="glass-secondary group flex flex-col items-center justify-center rounded-2xl p-4 text-center transition-all duration-150 hover:-translate-y-0.5 hover:border-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
-                  <p className="font-display text-sm font-semibold text-ink">Platform settings</p>
-                  <p className="mt-0.5 text-[12.5px] leading-snug text-ink-2">
-                    Read non-secret limits: approvals, rate limits and agent bounds.
+                  <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-ok-soft text-ok transition-transform group-hover:scale-105">
+                    <Settings aria-hidden="true" className="h-5 w-5" />
+                  </span>
+                  <p className="mt-2.5 font-display text-[13.5px] font-semibold text-ink">
+                    Settings
                   </p>
+                  <p className="mt-0.5 text-[11.5px] text-ink-3">Runtime limits</p>
                 </Link>
               </div>
             </section>

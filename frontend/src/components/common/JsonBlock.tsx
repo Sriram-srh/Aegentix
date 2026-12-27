@@ -24,16 +24,16 @@ export function JsonBlock({
   const text = formatJson(value);
   return (
     <div
-      className={`${tone === 'sealed' ? 'sealed-block' : 'border border-rule bg-paper'} ${className}`}
+      className={`${tone === 'sealed' ? 'sealed-block' : 'overflow-hidden rounded-xl border border-rule bg-paper-2/65'} ${className}`}
     >
       {label || copyable ? (
-        <div className="flex items-center justify-between gap-2 border-b border-rule bg-paper-2/80 px-3 py-1.5">
+        <div className="flex items-center justify-between gap-2 border-b border-rule/75 bg-paper-3/45 px-3.5 py-2">
           {label ? <span className="eyebrow">{label}</span> : <span />}
           {copyable ? <CopyButton value={copyValue ?? text} label="Copy JSON" /> : null}
         </div>
       ) : null}
       <pre
-        className={`overflow-auto px-3 py-2.5 font-mono text-[12.5px] leading-relaxed text-ink whitespace-pre ${maxHeightClass}`}
+        className={`overflow-auto px-3.5 py-3 font-mono text-[12.5px] leading-relaxed text-ink whitespace-pre ${maxHeightClass}`}
         tabIndex={0}
         aria-label={label ? `${label} (JSON)` : 'JSON data'}
       >

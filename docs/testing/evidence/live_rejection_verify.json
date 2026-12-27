@@ -1,0 +1,51 @@
+{
+  "summary": {
+    "total": 7,
+    "passed": 7,
+    "failed": 0
+  },
+  "checks": [
+    {
+      "id": "HITL-08",
+      "title": "UI-rejected approval is REJECTED by arjun with reviewer timestamp and execution ends REJECTED/APPROVAL_REJECTED",
+      "status": "PASS",
+      "actual": "approval_status=REJECTED, reviewer=arjun, reviewed_at_set=True, executed_at=None, execution_status=REJECTED, error_code=APPROVAL_REJECTED"
+    },
+    {
+      "id": "HITL-09",
+      "title": "Rejected deletion never executes: record remains active and no tool execution row exists",
+      "status": "PASS",
+      "actual": "record_id=2, deleted_at=None, tool_rows=0"
+    },
+    {
+      "id": "HITL-10",
+      "title": "Audit log records approval_rejected and rejected execution once without execution events",
+      "status": "PASS",
+      "actual": "events=['agent_execution_started', 'policy_decision', 'approval_requested', 'approval_rejected', 'agent_execution_rejected', 'agent_execution_rejected']"
+    },
+    {
+      "id": "HITL-11",
+      "title": "Re-deciding a rejected approval is refused (reject 409, approve 409) and nothing executes",
+      "status": "PASS",
+      "actual": "re-reject=HTTP 409, re-approve=HTTP 409, tool_rows=0"
+    },
+    {
+      "id": "HITL-12",
+      "title": "Requester API view shows REJECTED execution with REJECTED approval and no tool rows",
+      "status": "PASS",
+      "actual": "HTTP 200, execution_status=REJECTED, approval_statuses=['REJECTED'], tool_rows=0"
+    },
+    {
+      "id": "RBAC-10-arjun",
+      "title": "arjun cannot read Priya's rejected execution detail (IDOR check)",
+      "status": "PASS",
+      "actual": "HTTP 404"
+    },
+    {
+      "id": "RBAC-10-karthik",
+      "title": "karthik cannot read Priya's rejected execution detail (IDOR check)",
+      "status": "PASS",
+      "actual": "HTTP 404"
+    }
+  ]
+}

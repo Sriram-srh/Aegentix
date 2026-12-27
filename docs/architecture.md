@@ -71,8 +71,8 @@ START ──► agent ──► policy ──ALLOW──► execute_tool
 | Node | Responsibility |
 |---|---|
 | `agent` | Calls the configured LLM provider with the system prompt, policy summary, recent session history and tool results so far. Validates the structured `AgentDecision` (`final` or `tool_call`). Validates/redacts final text with the output guardrail. Increments the iteration counter and enforces `agent_max_iterations` (default 6). |
-| `policy` | Loads the tool registry row and runs `evaluate_tool_call(tool_name, raw_arguments, user.role, registry_row)`. Outcomes: `ALLOW`, `REQUIRE_APPROVAL`, `BLOCK`. Audits `policy_decision` (and `permission_denied` for authorization denials). |
-| `request_approval` | Builds the canonical payload `{ "tool_name", "arguments" }` from validated arguments, computes its SHA-256 hash, persists an `ApprovalRequest` (`PENDING`, TTL from `APPROVAL_TTL_MINUTES`, default 30 min) and sets the execution to `PENDING_APPROVAL`. Audits `approval_requested`. |
+| `policy` | Loads the tool registry row and runs `evaluate_tool_call(tool_name, raw_arguments, user.role, registry_row)`. Outcomes: `ALLOW`, `REQUIRE_APPROVAL`, `BLOCK`. For approval-gated tools with resource preconditions (such as `delete_record`), runs the tool's backend `preflight` check and returns `BLOCKED` (`RECORD_NOT_FOUND` / `RECORD_ACCESS_DENIED`) before any approval can be created. Audits `policy_decision` (and `permission_denied` for authorization denials). |
+| `request_approval` | Re-runs the tool's `preflight` check inside the approval transaction, then builds the canonical payload `{ "tool_name", "arguments" }` from validated arguments, computes its SHA-256 hash, persists an `ApprovalRequest` (`PENDING`, TTL from `APPROVAL_TTL_MINUTES`, default 30 min) and sets the execution to `PENDING_APPROVAL`. Audits `approval_requested`. Invalid targets never create an approval row. |
 | `await_approval` | Calls LangGraph `interrupt(...)`; the checkpoint is persisted so the workflow can pause indefinitely and survive process restarts. |
 | `review_decision` | On resume, locks the approval row, re-verifies the decision, state, TTL, stored payload hash, reviewer role/active status/non-self approval and that the execution is still `PENDING_APPROVAL`. |
 | `execute_tool` | For approved actions, calls `ToolExecutor.execute_approved` (approval-bound path). Otherwise, calls `ToolExecutor.execute_without_approval` with an execution+iteration idempotency key. |
@@ -105,20 +105,31 @@ and terminal status.
 
 ### LLM provider
 
-`app/agents/provider.py` defines a narrow provider interface (`decide(messages) -> AgentDecision`).
-The default (and only) implementation is Ollama via `langchain-ollama` (`ChatOllama`), configured
-by `OLLAMA_BASE_URL`, `OLLAMA_MODEL` (default `qwen3:4b`), `LLM_REASONING`, timeout, temperature
-and token limit. Thinking is disabled by default (`LLM_REASONING=false`) so Qwen3 spends its
-token budget on the JSON decision rather than hidden reasoning; set `LLM_REASONING=true` only
-with a sufficient `LLM_MAX_TOKENS` and expect much longer turns (non-thinking models such as
-`llama3.2:3b` reject the thinking flag and require `false`). `LLM_TIMEOUT_SECONDS` is the HTTP
-idle timeout between streamed chunks rather than a total turn cap; total generation is bounded by
-`LLM_MAX_TOKENS` (default 4096, including reasoning tokens when enabled).
-The response is parsed as JSON and validated by Pydantic (`AgentDecision`, `extra="forbid"`), then
-re-validated independently by the policy engine. Empty, truncated, malformed or schema-invalid
-output maps to `LLM_INVALID_OUTPUT` (safe message, no action taken); connection, timeout and
+`app/agents/provider.py` defines a narrow provider interface (`decide(messages) -> AgentDecision`) with
+two implementations:
+
+* **Ollama (default, local)** via `langchain-ollama` (`ChatOllama`), configured by
+  `OLLAMA_BASE_URL`, `OLLAMA_MODEL` (default `qwen3:4b`), `LLM_REASONING`, timeout, temperature
+  and token limit. Thinking is disabled by default (`LLM_REASONING=false`) so Qwen3 spends its
+  token budget on the JSON decision rather than hidden reasoning; set `LLM_REASONING=true` only
+  with a sufficient `LLM_MAX_TOKENS` and expect much longer turns (non-thinking models such as
+  `llama3.2:3b` reject the thinking flag and require `false`). `LLM_TIMEOUT_SECONDS` is the HTTP
+  idle timeout between streamed chunks rather than a total turn cap; total generation is bounded by
+  `LLM_MAX_TOKENS` (default 4096, including reasoning tokens when enabled).
+* **Google Gemini API** via `langchain-google-genai` (`ChatGoogleGenerativeAI`), selected with
+  `LLM_PROVIDER=gemini` and configured by `GEMINI_API_KEY`, `GEMINI_MODEL` (default
+  `gemini-3.5-flash-lite`), timeout, temperature and token limit. The key is a backend-only
+  secret (`SecretStr`, loaded from the git-ignored `.env`) and is never returned by `/settings`,
+  logged or exposed to the frontend. When this provider is enabled, prompts, tool catalogs and
+  tool results are sent to Google's API; use it only for data approved for that destination.
+
+Both providers use LangChain structured output constrained to the `AgentDecision` JSON schema;
+the response is parsed and validated by Pydantic (`extra="forbid"`), then re-validated
+independently by the policy engine. Empty, truncated, malformed or schema-invalid output maps to
+`LLM_INVALID_OUTPUT` (safe message, no action taken); connection, timeout, authentication and
 other transport failures map to `LLM_UNAVAILABLE`. Internal exception details are only logged by
-type and never returned to clients.
+type and never returned to clients. Startup fails with a clear validation error if
+`LLM_PROVIDER=gemini` is set without `GEMINI_API_KEY`.
 
 Tests inject a deterministic `FakeLLMProvider` that replays scripted decisions, so the backend
 suite never needs a running model.
@@ -154,6 +165,12 @@ Action classification follows the product policy: reads and knowledge search are
 record creation is policy-controlled (OPERATOR/ADMIN); updates require permission and strict
 ownership; deletion requires explicit human approval and is disabled until an administrator
 enables it; critical/bulk destructive actions are blocked.
+
+`owner_id` and soft-delete checks also run before any delete approval is created: `delete_record`
+rejects missing or already-deleted records with `RECORD_NOT_FOUND`, and another user's record
+with a safe `RECORD_ACCESS_DENIED` response before an `ApprovalRequest` can be inserted. The
+same ownership/existence check is repeated under a row lock immediately before the soft delete
+is applied.
 
 A second independent authorization check runs inside `ToolExecutor` at execution time
 (reloading the user, role, active flag, registry row and ownership), so even a bug in graph
@@ -297,12 +314,14 @@ header. See `frontend/` for details:
 Two supported local topologies:
 
 1. **Native development** — PostgreSQL, the FastAPI backend (`uvicorn app.asgi:app` on port 8000,
-   no TLS) and Vite dev server on port 5173 with `/api` proxied to the backend. Ollama runs on
-   the host.
+   no TLS) and Vite dev server on port 5173 with `/api` proxied to the backend. When Ollama is
+   selected it runs on the host; with `LLM_PROVIDER=gemini` the backend calls the Gemini API
+   over outbound HTTPS.
 2. **Docker Compose** — `db` (PostgreSQL 17), `backend` (image built from `backend/Dockerfile`,
    runs `alembic upgrade head` then uvicorn on port 8000) and `frontend` (nginx serving the
    built SPA on port 5173 and reverse-proxying `/api/` to `backend:8000`). Ollama is reached
-   through `host.docker.internal` by default.
+   through `host.docker.internal` by default; with `LLM_PROVIDER=gemini` the container reads
+   `GEMINI_API_KEY` from `.env` and calls the Gemini API over outbound HTTPS.
 
 In both topologies the browser sees a single origin (`http://localhost:5173`), matching the
 CSRF/CORS model. See `docs/operations.md` for setup and `docs/security.md` for hardening.
@@ -311,8 +330,10 @@ CSRF/CORS model. See `docs/operations.md` for setup and `docs/security.md` for h
 
 * Rate limiting is in-process and assumes a single uvicorn worker; use a shared store (e.g.
   Redis) before horizontally scaling.
-* Only one LLM provider (Ollama) is implemented; the provider interface makes adding others
-  straightforward, but none is included.
+* Two LLM providers are implemented: local Ollama (default) and the Google Gemini API. The
+  provider interface keeps both narrow and testable; every model output remains untrusted
+  regardless of provider. Enabling Gemini sends prompts, tool catalogs and tool results to
+  Google's API, so review data handling and API-key quotas before using it with sensitive data.
 * No access-token revocation list: JWTs are short-lived (30 min by default) and every request
   re-reads `users.is_active` and `role` from the database, so deactivation/role changes take
   effect immediately.

@@ -495,19 +495,19 @@ export function AgentChatPage() {
         }
       />
 
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_310px]">
         {/* ---------------------------------------------------------- chat card */}
         <section
           aria-label="Agent conversation"
-          className="min-w-0 border border-rule-strong bg-paper-2 shadow-seal"
+          className="glass-primary min-w-0 overflow-hidden"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule bg-paper-3/60 px-4 py-3 sm:px-6">
-            <div className="flex min-w-0 items-center gap-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule/75 bg-paper-3/45 px-5 py-3.5 sm:px-6">
+            <div className="flex min-w-0 items-center gap-3">
               <span
                 aria-hidden="true"
-                className="relative inline-flex h-8 w-8 shrink-0 items-center justify-center border-2 border-ink bg-ink font-display text-[16px] font-extrabold leading-none text-paper"
+                className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#17191F] font-display text-[17px] font-extrabold leading-none text-white shadow-sm"
               >
-                A<span className="absolute -right-[3px] -top-[3px] h-2 w-2 bg-accent" />
+                A<span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-[3px] bg-accent ring-2 ring-white/80" />
               </span>
               <div className="min-w-0">
                 <p className="eyebrow">Session</p>
@@ -541,9 +541,9 @@ export function AgentChatPage() {
               <div className="flex flex-col items-center justify-center py-3 text-center sm:py-6">
                 <span
                   aria-hidden="true"
-                  className="mb-3 inline-flex h-11 w-11 items-center justify-center border border-rule-strong bg-paper text-accent"
+                  className="mb-3 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-soft text-accent shadow-sm"
                 >
-                  <Bot className="h-5 w-5" />
+                  <Bot className="h-6 w-6" />
                 </span>
                 <h2 className="font-display text-xl font-extrabold tracking-[-0.02em] text-ink">
                   Ask under guardrails
@@ -561,7 +561,7 @@ export function AgentChatPage() {
                       key={idea}
                       type="button"
                       onClick={() => applyIdea(idea)}
-                      className="group border border-rule-strong bg-paper px-3.5 py-3 text-left font-sans text-[13.5px] leading-snug text-ink-2 transition-colors hover:border-ink-3 hover:bg-paper-3 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                      className="glass-secondary group rounded-2xl px-4 py-3 text-left font-sans text-[13.5px] leading-snug text-ink-2 transition-all duration-150 hover:-translate-y-0.5 hover:border-accent/40 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                     >
                       <span className="flex items-start gap-2">
                         <MessageSquare
@@ -608,7 +608,7 @@ export function AgentChatPage() {
                   >
                     {/* User request */}
                     <div className="flex justify-end">
-                      <div className="max-w-[92%] border border-rule-strong bg-paper-3 px-4 py-3 sm:max-w-[82%]">
+                      <div className="max-w-[92%] rounded-2xl rounded-tr-sm border border-accent/20 bg-accent-soft/75 px-4 py-3 shadow-sm sm:max-w-[82%]">
                         <div className="mb-1 flex flex-wrap items-center justify-end gap-x-2 gap-y-0.5 text-[11px] text-ink-3">
                           <span className="font-display font-semibold uppercase tracking-[0.12em] text-ink-2">
                             You
@@ -622,12 +622,12 @@ export function AgentChatPage() {
                     </div>
 
                     {/* Agent response */}
-                    <div className="border border-rule bg-paper">
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule bg-paper-2 px-4 py-2.5">
+                    <div className="glass-secondary overflow-hidden rounded-2xl rounded-tl-sm">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule/75 bg-paper-2/60 px-4 py-2.5">
                         <div className="flex items-center gap-2">
                           <span
                             aria-hidden="true"
-                            className="inline-flex h-6 w-6 items-center justify-center border border-ink bg-ink text-paper"
+                            className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-[#17191F] text-white"
                           >
                             <Bot className="h-3.5 w-3.5" />
                           </span>
@@ -676,7 +676,7 @@ export function AgentChatPage() {
                         {item.approvals.map((approval) => (
                           <div
                             key={approval.id}
-                            className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border border-rule-strong bg-paper-2 px-3 py-2.5"
+                            className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-xl border border-rule bg-paper-2/75 px-3.5 py-2.5"
                           >
                             <div className="flex min-w-0 flex-wrap items-center gap-2">
                               <ApprovalStamp status={approval.status} size="sm" />
@@ -735,7 +735,7 @@ export function AgentChatPage() {
                 {inFlight ? (
                   <div className="space-y-2.5" data-testid="chat-inflight">
                     <div className="flex justify-end">
-                      <div className="max-w-[92%] border border-rule-strong bg-paper-3 px-4 py-3 sm:max-w-[82%]">
+                      <div className="max-w-[92%] rounded-2xl rounded-tr-sm border border-accent/20 bg-accent-soft/75 px-4 py-3 shadow-sm sm:max-w-[82%]">
                         <div className="mb-1 flex flex-wrap items-center justify-end gap-x-2 gap-y-0.5 text-[11px] text-ink-3">
                           <span className="font-display font-semibold uppercase tracking-[0.12em] text-ink-2">
                             You
@@ -748,7 +748,7 @@ export function AgentChatPage() {
                     </div>
                     <div
                       role="status"
-                      className="flex items-start gap-2.5 border border-rule bg-paper px-4 py-3 text-sm leading-relaxed text-ink-2"
+                      className="glass-secondary flex items-start gap-2.5 rounded-2xl px-4 py-3 text-sm leading-relaxed text-ink-2"
                     >
                       <Spinner className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
                       <span>
@@ -763,12 +763,12 @@ export function AgentChatPage() {
           </div>
 
           {/* Composer / parked state */}
-          <div className="border-t border-rule-strong bg-paper px-4 py-4 sm:px-5">
+          <div className="border-t border-rule/75 bg-paper-3/35 px-4 py-4 sm:px-6">
             {isParked && latest ? (
               <div
                 role="status"
                 data-testid="chat-parked-banner"
-                className="mb-4 border border-accent/55 bg-accent-soft/60 px-4 py-3.5"
+                className="mb-4 rounded-2xl border border-accent/40 bg-accent-soft/70 px-4 py-3.5"
               >
                 <div className="flex items-start gap-3">
                   <ShieldAlert aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
@@ -898,9 +898,9 @@ export function AgentChatPage() {
         <aside className="space-y-6">
           <section
             aria-labelledby="chat-sessions-heading"
-            className="border border-rule bg-paper-2"
+            className="glass-primary overflow-hidden"
           >
-            <div className="flex items-center justify-between gap-2 border-b border-rule px-4 py-3.5">
+            <div className="flex items-center justify-between gap-2 border-b border-rule/75 px-5 py-4">
               <div>
                 <p className="eyebrow mb-1">History</p>
                 <h2
@@ -951,7 +951,7 @@ export function AgentChatPage() {
                     />
                   </div>
                 ) : null}
-                <ul className="divide-y divide-rule" aria-label="Chat sessions">
+                <ul className="divide-y divide-rule/70" aria-label="Chat sessions">
                   {sessions.map((session) => {
                     const active = session.id === sessionId;
                     return (
@@ -963,10 +963,10 @@ export function AgentChatPage() {
                           aria-current={active ? 'true' : undefined}
                           data-testid={`chat-session-${session.id}`}
                           className={[
-                            'relative block w-full px-4 py-3 text-left transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-60',
+                            'relative block w-full px-5 py-3 text-left transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-60',
                             active
-                              ? 'bg-paper-3 before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-accent'
-                              : 'hover:bg-paper-3/60',
+                              ? 'bg-gradient-to-r from-[#FF853D]/15 to-transparent before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-r-full before:bg-accent'
+                              : 'hover:bg-paper-2/60',
                           ].join(' ')}
                         >
                           <span className="flex items-center justify-between gap-2">
@@ -992,8 +992,8 @@ export function AgentChatPage() {
             ) : null}
           </section>
 
-          <section aria-labelledby="agent-flow-heading" className="border border-rule bg-paper-2">
-            <div className="border-b border-rule px-4 py-3.5">
+          <section aria-labelledby="agent-flow-heading" className="glass-primary overflow-hidden">
+            <div className="border-b border-rule/75 px-5 py-4">
               <p className="eyebrow mb-1">Guardrails</p>
               <h2 id="agent-flow-heading" className="font-display text-base font-bold text-ink">
                 How a request runs

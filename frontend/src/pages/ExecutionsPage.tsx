@@ -93,7 +93,7 @@ export function ExecutionsPage() {
         }
       />
 
-      <div className="mb-4 flex flex-wrap items-end gap-3 border border-rule bg-paper-2 p-4">
+      <div className="glass-primary mb-5 flex flex-wrap items-end gap-3 p-4 sm:p-5">
         <div className="w-full sm:w-64">
           <SelectInput
             label="Status"
@@ -124,7 +124,7 @@ export function ExecutionsPage() {
         )}
       </div>
 
-      <section aria-label="Executions" className="border border-rule bg-paper-2">
+      <section aria-label="Executions" className="glass-primary overflow-hidden">
         {loading && !data ? (
           <div className="p-5">
             <LoadingState label="Loading execution history…" rows={6} />
@@ -155,7 +155,7 @@ export function ExecutionsPage() {
                 ) : (
                   <Link
                     to="/agent"
-                    className="inline-flex items-center gap-2 border border-accent bg-accent px-3.5 py-2 font-display text-sm font-semibold text-accent-ink transition-colors hover:bg-accent/90"
+                    className="btn-orange-gradient inline-flex items-center gap-2 rounded-xl px-4 py-2 font-display text-sm font-semibold transition-all"
                   >
                     <MessageSquare aria-hidden="true" className="h-4 w-4" />
                     Open Agent Chat

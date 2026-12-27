@@ -1,0 +1,32 @@
+[
+  {
+    "id": "DEF-04",
+    "setting": "cookie_samesite=none + cookie_secure=false",
+    "accepted": true,
+    "samesite": "none",
+    "secure_effective": false
+  },
+  {
+    "id": "DEF-02",
+    "tool": "get_record_details",
+    "input": {
+      "totally": "wrong-shape",
+      "record_id": -999
+    },
+    "accepted": true,
+    "returned_equal": true
+  },
+  {
+    "id": "DEF-03",
+    "valid_hash_needs_rehash": false,
+    "garbage_needs_rehash": false
+  },
+  {
+    "id": "DEF-01",
+    "tool_timeout_seconds_mentions": [
+      "backend/app/api/v1/endpoints/settings.py",
+      "backend/app/core/config.py",
+      "backend/app/schemas/settings.py"
+    ]
+  }
+]

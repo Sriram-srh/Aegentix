@@ -1,0 +1,63 @@
+{
+  "summary": {
+    "total": 9,
+    "off_origin_after_sanitize": 2,
+    "assessment": "sanitizeRedirect accepts backslash/tab prefixed paths that WHATWG URL resolution treats as off-origin; combined with react-router <Link>/useNavigate advisories this is a hardening defect (BUG-05)."
+  },
+  "cases": [
+    {
+      "payload": "/dashboard",
+      "sanitized": "/dashboard",
+      "resolved": "http://localhost:5173/dashboard",
+      "stays_on_origin": true
+    },
+    {
+      "payload": "/executions/5",
+      "sanitized": "/executions/5",
+      "resolved": "http://localhost:5173/executions/5",
+      "stays_on_origin": true
+    },
+    {
+      "payload": "//evil.example/x",
+      "sanitized": "/",
+      "resolved": "http://localhost:5173/",
+      "stays_on_origin": true
+    },
+    {
+      "payload": "https://evil.example/x",
+      "sanitized": "/",
+      "resolved": "http://localhost:5173/",
+      "stays_on_origin": true
+    },
+    {
+      "payload": "/login",
+      "sanitized": "/",
+      "resolved": "http://localhost:5173/",
+      "stays_on_origin": true
+    },
+    {
+      "payload": "/register?x=1",
+      "sanitized": "/",
+      "resolved": "http://localhost:5173/",
+      "stays_on_origin": true
+    },
+    {
+      "payload": "/\\evil.example/x",
+      "sanitized": "/\\evil.example/x",
+      "resolved": "http://evil.example/x",
+      "stays_on_origin": false
+    },
+    {
+      "payload": "/%5cevil.example/x",
+      "sanitized": "/%5cevil.example/x",
+      "resolved": "http://localhost:5173/%5cevil.example/x",
+      "stays_on_origin": true
+    },
+    {
+      "payload": "/\t/evil.example/x",
+      "sanitized": "/\t/evil.example/x",
+      "resolved": "http://evil.example/x",
+      "stays_on_origin": false
+    }
+  ]
+}

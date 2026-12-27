@@ -1,0 +1,101 @@
+Summary: {"critical": 3, "high": 8, "info": 0, "low": 2, "moderate": 9, "total": 22}
+- @eslint/plugin-kit: severity=low direct=False range=<0.3.4 nodes=['node_modules/@eslint/plugin-kit'] effects=['eslint']
+    via: @eslint/plugin-kit is vulnerable to Regular Expression Denial of Service attacks through ConfigCommentParser [low] https://github.com/advisories/GHSA-xffm-g5w8-qvg7 range=<0.3.4
+    fixAvailable: {'name': 'eslint', 'version': '9.39.5', 'isSemVerMajor': False}
+- @playwright/test: severity=high direct=True range=0.9.7 - 0.1112.0-alpha2 || 1.38.0-alpha-1692262648000 - 1.55.1-beta-1758616458000 nodes=['node_modules/@playwright/test'] effects=[]
+    via: playwright
+    fixAvailable: {'name': '@playwright/test', 'version': '1.66.1', 'isSemVerMajor': False}
+- @remix-run/router: severity=high direct=False range=<=1.23.2 nodes=['node_modules/@remix-run/router'] effects=['react-router', 'react-router-dom']
+    via: React Router vulnerable to XSS via Open Redirects [high] https://github.com/advisories/GHSA-2w69-qvjg-hvjx range=<=1.23.1
+    via: React Router's same-origin redirect with path starting // causes open redirect via protocol-relative URL reinterpretation [moderate] https://github.com/advisories/GHSA-2j2x-hqr9-3h42 range=>=1.3.0 <1.23.3
+    fixAvailable: {'name': 'react-router-dom', 'version': '6.30.6', 'isSemVerMajor': False}
+- @typescript-eslint/eslint-plugin: severity=moderate direct=False range=6.16.0 - 8.72.2 nodes=['node_modules/@typescript-eslint/eslint-plugin'] effects=[]
+    via: @typescript-eslint/type-utils
+    via: @typescript-eslint/utils
+    fixAvailable: True
+- @typescript-eslint/parser: severity=moderate direct=False range=6.16.0 - 8.72.2 nodes=['node_modules/@typescript-eslint/parser'] effects=['typescript-eslint']
+    via: @typescript-eslint/typescript-estree
+    fixAvailable: {'name': 'typescript-eslint', 'version': '8.77.0', 'isSemVerMajor': False}
+- @typescript-eslint/type-utils: severity=moderate direct=False range=6.16.0 - 8.72.2 nodes=['node_modules/@typescript-eslint/type-utils'] effects=['@typescript-eslint/eslint-plugin']
+    via: @typescript-eslint/typescript-estree
+    via: @typescript-eslint/utils
+    fixAvailable: True
+- @typescript-eslint/typescript-estree: severity=moderate direct=False range=6.16.0 - 8.72.2 nodes=['node_modules/@typescript-eslint/typescript-estree'] effects=['@typescript-eslint/parser', '@typescript-eslint/type-utils', '@typescript-eslint/utils']
+    via: minimatch
+    fixAvailable: {'name': 'typescript-eslint', 'version': '8.77.0', 'isSemVerMajor': False}
+- @typescript-eslint/utils: severity=moderate direct=False range=6.16.0 - 8.72.2 nodes=['node_modules/@typescript-eslint/utils'] effects=['typescript-eslint']
+    via: @typescript-eslint/typescript-estree
+    fixAvailable: {'name': 'typescript-eslint', 'version': '8.77.0', 'isSemVerMajor': False}
+- @vitest/mocker: severity=moderate direct=False range=<=4.1.11 nodes=['node_modules/@vitest/mocker'] effects=['vitest']
+    via: Vitest: Path Traversal / Arbitrary File Read via @vitest/mocker Redirect Mock [moderate] https://github.com/advisories/GHSA-82fw-gwwq-j7x9 range=>=2.1.0 <4.1.11
+    via: Vitest: Code injection via unauthenticated manual mock registration [moderate] https://github.com/advisories/GHSA-qxg6-89mg-rqv8 range=>=2.1.0-beta.7 <4.1.12
+    fixAvailable: {'name': 'vitest', 'version': '2.1.9', 'isSemVerMajor': False}
+- esbuild: severity=moderate direct=False range=<=0.24.2 nodes=['node_modules/esbuild'] effects=['vite']
+    via: esbuild enables any website to send any requests to the development server and read the response [moderate] https://github.com/advisories/GHSA-67mh-4wv8-2f99 range=<=0.24.2
+    fixAvailable: {'name': 'vite', 'version': '5.4.21', 'isSemVerMajor': False}
+- eslint: severity=low direct=True range=9.10.0 - 9.26.0 nodes=['node_modules/eslint'] effects=[]
+    via: @eslint/plugin-kit
+    fixAvailable: {'name': 'eslint', 'version': '9.39.5', 'isSemVerMajor': False}
+- jsdom: severity=high direct=True range=20.0.0 - 27.0.0 nodes=['node_modules/jsdom'] effects=[]
+    via: parse5
+    fixAvailable: {'name': 'jsdom', 'version': '29.1.1', 'isSemVerMajor': True}
+- minimatch: severity=moderate direct=False range=7.0.0 - 11.0.7 nodes=['node_modules/@typescript-eslint/typescript-estree/node_modules/minimatch'] effects=['@typescript-eslint/typescript-estree']
+    via: minimatch has potential denial of service via globparts amplification [moderate] https://github.com/advisories/GHSA-g3hv-75wg-m249 range=>=7.0.0 <11.0.1
+    via: minimatch: minimatch.escape() output matches more or less than the literal input [moderate] https://github.com/advisories/GHSA-c859-jr93-m5j4 range=>=7.4.0 <=11.0.7
+    fixAvailable: {'name': 'typescript-eslint', 'version': '8.77.0', 'isSemVerMajor': False}
+- parse5: severity=high direct=False range=7.0.0 - 8.1.0 nodes=['node_modules/parse5'] effects=['jsdom']
+    via: parse5: denial of service through incorrect low-surrogate pairing [high] https://github.com/advisories/GHSA-wp8c-jm64-5g84 range=>=7.0.0 <8.1.1
+    fixAvailable: {'name': 'jsdom', 'version': '29.1.1', 'isSemVerMajor': True}
+- playwright: severity=high direct=False range=<1.55.1 nodes=['node_modules/playwright'] effects=['@playwright/test']
+    via: Playwright downloads and installs browsers without verifying the authenticity of the SSL certificate [high] https://github.com/advisories/GHSA-7mvr-c777-76hp range=<1.55.1
+    fixAvailable: {'name': '@playwright/test', 'version': '1.66.1', 'isSemVerMajor': False}
+- postcss: severity=high direct=True range=<=8.5.22 nodes=['node_modules/postcss'] effects=[]
+    via: PostCSS has XSS via Unescaped </style> in its CSS Stringify Output [moderate] https://github.com/advisories/GHSA-qx2v-qp2m-jg93 range=<8.5.10
+    via: PostCSS: Arbitrary file read and information disclosure via attacker-controlled sourceMappingURL in CSS comments [high] https://github.com/advisories/GHSA-6g55-p6wh-862q range=<=8.5.11
+    via: PostCSS: incomplete fix of GHSA-6g55-p6wh-862q ΓÇö attacker-controlled sourceMappingURL reads arbitrary .map files when `from` is unset [moderate] https://github.com/advisories/GHSA-fxqj-rqcc-2cmp range=<=8.5.22
+    via: PostCSS: Path Traversal in Previous Source Map Auto-Loading (sourceMappingURL) leads to Arbitrary .map File Disclosure [high] https://github.com/advisories/GHSA-r28c-9q8g-f849 range=<=8.5.17
+    fixAvailable: {'name': 'postcss', 'version': '8.5.35', 'isSemVerMajor': False}
+- react-router: severity=high direct=False range=6.0.0 - 7.18.2 nodes=['node_modules/react-router'] effects=['react-router-dom']
+    via: @remix-run/router
+    via: React Router has unexpected external redirect via untrusted paths [moderate] https://github.com/advisories/GHSA-9jcx-v3wj-wh4m range=>=6.0.0 <6.30.2
+    via: React Router: Open redirect via backslash in <Link> and useNavigate (CVE-2025-68470 bypass) [moderate] https://github.com/advisories/GHSA-wrjc-x8rr-h8h6 range=>=6.0.0 <7.18.0
+    via: React Router: Arbitrary Constructor Injection via deserializeErrors() in React Router SSR Hydration [moderate] https://github.com/advisories/GHSA-337j-9hxr-rhxg range=>=6.4.0 <7.18.0
+    via: React Router's same-origin redirect with path starting // causes open redirect via protocol-relative URL reinterpretation [moderate] https://github.com/advisories/GHSA-2j2x-hqr9-3h42 range=>=6.7.0 <6.30.4
+    via: React Router: Open redirect via tab character in redirect() paths ΓÇö bypass of the CVE-2026-53669 / CVE-2026-40181 normalization [moderate] https://github.com/advisories/GHSA-7m2v-44vx-v55w range=>=6.4.0 <7.18.3
+    via: React Router: Polynomial-time ReDoS in matchPath and matchRoutes trailing-slash handling [high] https://github.com/advisories/GHSA-x8j4-g9rr-8j87 range=>=6.0.0 <7.18.3
+    fixAvailable: {'name': 'react-router-dom', 'version': '6.30.6', 'isSemVerMajor': False}
+- react-router-dom: severity=high direct=True range=6.0.0-alpha.0 - 6.30.2 nodes=['node_modules/react-router-dom'] effects=[]
+    via: @remix-run/router
+    via: react-router
+    fixAvailable: {'name': 'react-router-dom', 'version': '6.30.6', 'isSemVerMajor': False}
+- tinypool: severity=critical direct=False range=<=2.1.1 nodes=['node_modules/tinypool'] effects=['vitest']
+    via: Tinypool: Prototype Pollution gadget in worker options leads to Remote Code Execution [critical] https://github.com/advisories/GHSA-5gmw-xhrv-c9v3 range=<=2.1.0
+    via: Tinypool: Prototype Pollution Gadget to RCE in run() options [critical] https://github.com/advisories/GHSA-85c8-ppgw-ccpr range=<2.1.2
+    fixAvailable: {'name': 'vitest', 'version': '2.1.9', 'isSemVerMajor': False}
+- typescript-eslint: severity=moderate direct=True range=<=8.72.2 nodes=['node_modules/typescript-eslint'] effects=[]
+    via: @typescript-eslint/eslint-plugin
+    via: @typescript-eslint/parser
+    via: @typescript-eslint/utils
+    fixAvailable: {'name': 'typescript-eslint', 'version': '8.77.0', 'isSemVerMajor': False}
+- vite: severity=critical direct=True range=<=6.4.5 nodes=['node_modules/vite'] effects=[]
+    via: Vite middleware may serve files starting with the same name with the public directory [low] https://github.com/advisories/GHSA-g4jq-h2w9-997c range=<=5.4.19
+    via: Vite's `server.fs` settings were not applied to HTML files [low] https://github.com/advisories/GHSA-jqfw-vq24-v9c3 range=<=5.4.19
+    via: vite allows server.fs.deny bypass via backslash on Windows [moderate] https://github.com/advisories/GHSA-93m4-6634-74q7 range=>=5.2.6 <=5.4.20
+    via: Vite Vulnerable to Path Traversal in Optimized Deps `.map` Handling [moderate] https://github.com/advisories/GHSA-4w7w-66w2-5vf9 range=<=6.4.1
+    via: launch-editor: NTLMv2 hash disclosure via UNC path handling on Windows [moderate] https://github.com/advisories/GHSA-v6wh-96g9-6wx3 range=<=6.4.2
+    via: launch-editor: escapeCmdArgs() omits % escaping on Windows [moderate] https://github.com/advisories/GHSA-698v-4r3x-3vcv range=<=6.4.3
+    via: launch-editor: Editor CLI flag misinterpretation causing arbitrary command execution for some editors [moderate] https://github.com/advisories/GHSA-r825-w8mm-5pxw range=<=6.4.3
+    via: launch-editor: `fs.existsSync()` existence check can be bypassed on Windows [high] https://github.com/advisories/GHSA-587h-7wmj-h5pm range=<=6.4.3
+    via: Vite: Cross origin script execution through Vite custom middleware [low] https://github.com/advisories/GHSA-9jrq-w75r-8gcw range=<=6.4.3
+    via: Vite: Files outside `server.fs.allow` could be served when project paths match system paths on non-Windows machine [moderate] https://github.com/advisories/GHSA-rq7h-c2jc-7f22 range=<=6.4.3
+    via: vite: `server.fs.deny` bypass on Windows alternate paths [moderate] https://github.com/advisories/GHSA-fx2h-pf6j-xcff range=<=6.4.2
+    via: Vite: Network-exposed development server permits remote code execution [critical] https://github.com/advisories/GHSA-p4f5-76q4-ffq7 range=>=4.0.0 <6.4.6
+    via: esbuild
+    fixAvailable: {'name': 'vite', 'version': '5.4.21', 'isSemVerMajor': False}
+- vitest: severity=critical direct=True range=<=4.1.10 nodes=['node_modules/vitest'] effects=[]
+    via: @vitest/mocker
+    via: Vitest allows Remote Code Execution when accessing a malicious website while Vitest API server is listening [critical] https://github.com/advisories/GHSA-9crc-q9x8-hgqq range=>=2.0.0 <2.1.9
+    via: When Vitest UI server is listening, arbitrary file can be read and executed [critical] https://github.com/advisories/GHSA-5xrq-8626-4rwp range=<3.2.6
+    via: Vitest: Path Traversal / Arbitrary File Read via @vitest/mocker Redirect Mock [moderate] https://github.com/advisories/GHSA-82fw-gwwq-j7x9 range=>=2.1.0 <4.1.11
+    via: tinypool
+    fixAvailable: {'name': 'vitest', 'version': '2.1.9', 'isSemVerMajor': False}

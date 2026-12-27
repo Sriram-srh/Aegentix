@@ -7,7 +7,8 @@
 # The frontend is served at http://localhost:5173 and proxies /api to the backend,
 # so browser requests are same-origin (cookies + CSRF behave exactly as in production).
 # Ollama runs on the host by default (http://host.docker.internal:11434) or wherever
-# OLLAMA_BASE_URL points. See README.md and docs/operations.md.
+# OLLAMA_BASE_URL points. Set LLM_PROVIDER=gemini in .env to use the Google Gemini
+# API instead. See README.md and docs/operations.md.
 
 name: aegentix
 
@@ -40,11 +41,12 @@ services:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-aegentix}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-aegentix}
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3:4b}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
       LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-300}
       LLM_REASONING: ${LLM_REASONING:-false}
       LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-4096}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
-      SEED_ON_STARTUP: "true"
+      SEED_ON_STARTUP: ${SEED_ON_STARTUP:-false}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:

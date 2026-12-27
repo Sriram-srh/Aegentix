@@ -19,6 +19,7 @@ dependencies = [
     "langgraph-checkpoint-postgres>=2.0",
     "langchain-core>=1.0",
     "langchain-ollama>=1.0",
+    "langchain-google-genai>=4.6",
     "httpx>=0.27",
 ]
 

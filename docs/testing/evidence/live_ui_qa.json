@@ -1,0 +1,96 @@
+{
+  "summary": {
+    "total": 13,
+    "passed": 10,
+    "failed": 3,
+    "screenshots": [
+      "ui_desktop_dashboard_admin.png",
+      "ui_desktop_approval_dialog.png",
+      "ui_desktop_approval_executed.png",
+      "ui_desktop_settings.png",
+      "ui_desktop_execution_pending.png",
+      "ui_failure_state.png"
+    ]
+  },
+  "checks": [
+    {
+      "id": "UI-01",
+      "title": "Admin signs in; HttpOnly access cookie hidden from JS and no browser token storage",
+      "status": "PASS",
+      "actual": "access_httpOnly=true, csrf_httpOnly=false, local_keys=0, session_keys=0, js_cookie_names=aegentix_csrf_token"
+    },
+    {
+      "id": "UI-02",
+      "title": "Admin dashboard renders scoped metrics and signed-in identity",
+      "status": "PASS",
+      "actual": "metrics=MY EXECUTIONS 0 Requests you have submitted to the agent COMPLETED 0 Executed and returned a final response AWAITING APPROVAL 0 Parked for a human reviewer BLOCKED OR FAILED 0 Stopped by guardrails or (matched case-insensitively; innerText reflects CSS uppercase)"
+    },
+    {
+      "id": "UI-03",
+      "title": "Admin sees tool registry with delete_record enabled after API toggle",
+      "status": "PASS",
+      "actual": "delete_record switch aria-checked=true"
+    },
+    {
+      "id": "UI-04",
+      "title": "Admin user management lists synthetic Arjun/Priya/Karthik accounts",
+      "status": "PASS",
+      "actual": "priya and karthik rows visible"
+    },
+    {
+      "id": "UI-05",
+      "title": "Admin audit log filter by execution id returns related events",
+      "status": "PASS",
+      "actual": "execution_id=8, matched=true"
+    },
+    {
+      "id": "UI-07",
+      "title": "Admin approves sealed deletion in UI; exactly-once execution outcome shown",
+      "status": "FAIL",
+      "actual": "approval_id=1, has_payload=false, dialog_warning=true, outcome_visible=true"
+    },
+    {
+      "id": "UI-08",
+      "title": "Admin settings shows runtime values and theme persists after reload",
+      "status": "PASS",
+      "actual": "dark false -> true"
+    },
+    {
+      "id": "UI-09",
+      "title": "Sign out returns to login and clears session cookies",
+      "status": "PASS",
+      "actual": "url=http://localhost:5173/login, remaining_cookie_count=0"
+    },
+    {
+      "id": "UI-10",
+      "title": "Admin desktop flow has no browser console or page errors",
+      "status": "FAIL",
+      "actual": "console_errors=2, page_errors=0: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "id": "UI-11",
+      "title": "Operator navigation shows Approvals but hides Audit Logs and Users",
+      "status": "PASS",
+      "actual": "approvals=true, audit_hidden=true, users_hidden=true"
+    },
+    {
+      "id": "UI-06",
+      "title": "Requester sees pending execution ledger with delete trace and pause notice",
+      "status": "FAIL",
+      "actual": "execution_id=8, as=requester(priya), paused_trace=false"
+    },
+    {
+      "id": "UI-12",
+      "title": "Operator sees read-only tool registry without switches",
+      "status": "PASS",
+      "actual": "switches=0, notice=true"
+    },
+    {
+      "id": "UI-13",
+      "title": "Operator direct navigation to /audit and /users is denied in UI",
+      "status": "PASS",
+      "actual": "both routes show Administrator access required"
+    }
+  ],
+  "fatal": "locator.waitFor: Timeout 20000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('region', { name: 'Conversation thread' }).getByText('What does the knowledge base say about human approval?') to be visible\u001b[22m\n\n    at C:\\Users\\HP\\OneDrive\\Documents\\Aegentix\\.local\\qa\\live_ui_qa.mjs:242:40\nURL: http://localhost:5173/agent\nBODY_EXCERPT: Skip to content A AEGENTIX Intelligent Agents. Secured Actions. OPERATIONS Dashboard Agent Chat Executions GOVERNANCE Approvals Tools SYSTEM Settings SIGNED IN priya OPERATOR The AI proposes. The policy engine authorizes. Sensitive actions wait for a human. CONSOLE Agent Chat PR priya OPERATOR Sign out AGENT CONSOLE Agent Chat Ask the agent to search records and knowledge, create or update notes, or request a deletion. The agent can recommend an action, but backend policy and human reviewers dec"
+}

@@ -8,14 +8,16 @@ role-based access control, a policy engine and persistent human approvals decide
 anything executes — and every decision is written to an append-only audit log.
 
 Built with **FastAPI + LangGraph + PostgreSQL** on the backend, **React + TypeScript + Vite +
-Tailwind CSS** on the frontend, and **local Ollama** inference (no paid APIs required).
+Tailwind CSS** on the frontend, and a configurable LLM provider: **local Ollama** (default, no
+paid APIs required) or the **Google Gemini API** (`GEMINI_API_KEY` in the backend `.env`).
 
 ---
 
 ## What it does
 
 - **AI agent chat** — natural-language requests are screened by input guardrails, planned by a
-  LangGraph workflow backed by a local Ollama model, and answered with tool results.
+  LangGraph workflow backed by the configured LLM provider (local Ollama by default, or the
+  Google Gemini API), and answered with tool results.
 - **Six registered tools** — `search_records`, `get_record_details`, `search_knowledge`,
   `create_record`, `update_record`, `delete_record`. Every tool has a strict input schema, a
   required permission, a risk class and an admin-controlled enabled flag.
@@ -86,11 +88,14 @@ More detail: [`docs/architecture.md`](docs/architecture.md) and
 
 ## Quick start (native development)
 
-Prerequisites: Python ≥ 3.11, Node ≥ 20, PostgreSQL ≥ 14, and optionally Ollama
-(`ollama pull qwen3:4b`, the default local model) for real model answers. Thinking is disabled
-by default (`LLM_REASONING=false`) so Qwen3 returns a reliable JSON decision instead of spending
-the token budget on hidden reasoning; on CPU-only hosts model turns can still take minutes. See
-`docs/operations.md` §3.4 for measured timing and model options.
+Prerequisites: Python ≥ 3.11, Node ≥ 20, PostgreSQL ≥ 14, and either a local Ollama server
+(`ollama pull qwen3:4b`, the default local model) or a Google Gemini API key. Thinking is
+disabled by default (`LLM_REASONING=false`) so Qwen3 returns a reliable JSON decision instead of
+spending the token budget on hidden reasoning; on CPU-only hosts local model turns can take
+minutes. For much faster turns, set `LLM_PROVIDER=gemini`, `GEMINI_API_KEY=...` and optionally
+`GEMINI_MODEL` (default `gemini-3.5-flash-lite`) in the git-ignored `.env`. Never put the key in
+frontend/VITE variables or commit it; with Gemini, prompts and tool results are sent to Google's
+API. See `docs/operations.md` §3.4 for setup, timing and model options.
 
 ```powershell
 # 1. Configure
@@ -260,8 +265,9 @@ executions finished `COMPLETED` with no approval or side effect; details are in
   security headers, 1 MB body cap, per-IP/per-user rate limits.
 
 Deliberate MVP limitations (single-worker in-memory rate limiting, no token revocation list or
-MFA/password reset, Ollama-only provider, soft delete only, Docker not executed in the build
-environment) are listed in [`docs/security.md`](docs/security.md) §13.
+MFA/password reset, untrusted external/local LLM provider data handling, soft delete only,
+Docker not executed in the build environment) are listed in [`docs/security.md`](docs/security.md)
+§13.
 
 ## Documentation
 

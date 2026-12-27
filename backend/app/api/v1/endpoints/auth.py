@@ -22,8 +22,16 @@ from app.schemas.auth import (
     MeResponse,
     RegisterRequest,
 )
+from app.schemas.password_reset import (
+    ChangePasswordRequest,
+    ChangePasswordResponse,
+    ForgotPasswordRequest,
+    ForgotPasswordResponse,
+    ResetPasswordRequest,
+    ResetPasswordResponse,
+)
 from app.schemas.user import UserOut
-from app.services import auth_service
+from app.services import auth_service, password_service
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -49,7 +57,9 @@ def login(
 ) -> AuthResponse:
     auth_rate_limit(request)
     user = auth_service.login_user(db, payload.username, payload.password)
-    access_token, expires_in = create_access_token(user.id, settings)
+    access_token, expires_in = create_access_token(
+        user.id, settings, token_version=user.token_version
+    )
     csrf_token = generate_csrf_token()
     set_auth_cookies(response, access_token, csrf_token, settings)
     return AuthResponse(
@@ -101,3 +111,52 @@ def logout(
         auth_service.record_logout(db, current_user)
     clear_auth_cookies(response, settings)
     return LogoutResponse()
+
+
+@router.post("/change-password", response_model=ChangePasswordResponse)
+def change_password(
+    payload: ChangePasswordRequest,
+    request: Request,
+    response: Response,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings_dep),
+) -> ChangePasswordResponse:
+    auth_rate_limit(request)
+    password_service.change_own_password(
+        db,
+        user=current_user,
+        current_password=payload.current_password,
+        new_password=payload.new_password,
+    )
+    clear_auth_cookies(response, settings)
+    return ChangePasswordResponse()
+
+
+@router.post("/forgot-password", response_model=ForgotPasswordResponse)
+def forgot_password(
+    payload: ForgotPasswordRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+) -> ForgotPasswordResponse:
+    auth_rate_limit(request)
+    password_service.request_password_reset(
+        db, identifier=payload.identifier, reason=payload.reason
+    )
+    return ForgotPasswordResponse()
+
+
+@router.post("/reset-password", response_model=ResetPasswordResponse)
+def reset_password(
+    payload: ResetPasswordRequest,
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings_dep),
+) -> ResetPasswordResponse:
+    auth_rate_limit(request)
+    password_service.complete_password_reset(
+        db, raw_token=payload.token, new_password=payload.new_password
+    )
+    clear_auth_cookies(response, settings)
+    return ResetPasswordResponse()

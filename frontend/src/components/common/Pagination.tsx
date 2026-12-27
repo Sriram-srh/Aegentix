@@ -27,7 +27,7 @@ export function Pagination({
   return (
     <nav
       aria-label="Pagination"
-      className="flex flex-wrap items-center justify-between gap-3 border-t border-rule px-4 py-3 text-sm text-ink-2"
+      className="flex flex-wrap items-center justify-between gap-3 border-t border-rule/75 bg-paper-3/30 px-5 py-3.5 text-sm text-ink-2"
     >
       <p className="num">
         {total === 0 ? (
@@ -51,7 +51,7 @@ export function Pagination({
         >
           Prev
         </Button>
-        <span className="num px-1 text-xs text-ink-3" aria-live="polite">
+        <span className="num px-1.5 text-xs font-medium text-ink-3" aria-live="polite">
           Page {Math.min(page, safePages)} of {safePages}
         </span>
         <Button

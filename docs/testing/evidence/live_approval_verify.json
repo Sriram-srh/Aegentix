@@ -1,0 +1,63 @@
+{
+  "summary": {
+    "total": 9,
+    "passed": 9,
+    "failed": 0
+  },
+  "checks": [
+    {
+      "id": "HITL-01",
+      "title": "Approved deletion soft-deletes the record exactly once (row remains with deleted_at)",
+      "status": "PASS",
+      "actual": "record_id=1, row_present=True, deleted_at_set=True"
+    },
+    {
+      "id": "HITL-02",
+      "title": "Approval is EXECUTED with reviewer/timestamps and execution is COMPLETED",
+      "status": "PASS",
+      "actual": "approval_status=EXECUTED, reviewer=arjun, reviewed_at_set=True, executed_at_set=True, execution_status=COMPLETED, error_code=None"
+    },
+    {
+      "id": "HITL-03",
+      "title": "Exactly one tool execution row exists for the approval with approval-bound idempotency key",
+      "status": "PASS",
+      "actual": "tool_row_count=1, status=EXECUTED, key_matches=True"
+    },
+    {
+      "id": "HITL-04",
+      "title": "Audit trail links request, approval, execution and sensitive operation",
+      "status": "PASS",
+      "actual": "events=['agent_execution_started', 'policy_decision', 'approval_requested', 'approval_approved', 'tool_invoked', 'tool_executed', 'sensitive_operation_executed', 'agent_execution_completed']"
+    },
+    {
+      "id": "HITL-05",
+      "title": "Duplicate approval submission is rejected and does not re-execute",
+      "status": "PASS",
+      "actual": "HTTP 409/APPROVAL_ALREADY_EXECUTED, tool_rows=1->1"
+    },
+    {
+      "id": "HITL-06",
+      "title": "Rejecting an already-executed approval is refused",
+      "status": "PASS",
+      "actual": "HTTP 409/APPROVAL_ALREADY_APPROVED"
+    },
+    {
+      "id": "HITL-07",
+      "title": "Requester sees completed execution with approval status EXECUTED in API",
+      "status": "PASS",
+      "actual": "HTTP 200, execution_status=COMPLETED, approval_statuses=['EXECUTED']"
+    },
+    {
+      "id": "RBAC-09-karthik",
+      "title": "karthik cannot read Priya's execution detail (IDOR check)",
+      "status": "PASS",
+      "actual": "HTTP 404"
+    },
+    {
+      "id": "RBAC-09-arjun",
+      "title": "arjun cannot read Priya's execution detail (IDOR check)",
+      "status": "PASS",
+      "actual": "HTTP 404"
+    }
+  ]
+}

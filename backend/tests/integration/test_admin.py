@@ -500,7 +500,7 @@ class TestSettingsAndHealth:
         assert body["app_name"] == "AEGENTIX"
         assert body["environment"] == "test"
         assert body["llm_provider"] == runtime.settings.llm_provider
-        assert body["llm_model"] == runtime.settings.ollama_model
+        assert body["llm_model"] == runtime.settings.llm_model
         assert body["checkpoint_backend"] == "postgres"
         assert body["approval_ttl_minutes"] == runtime.settings.approval_ttl_minutes
         assert body["cookie_secure"] is False

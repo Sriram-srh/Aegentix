@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AlertTriangle, Check, UserPlus } from 'lucide-react';
+import { AlertTriangle, Check, Lock, Mail, User, UserPlus } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import { Button } from '../components/common/Button';
@@ -96,19 +96,18 @@ export function RegisterPage() {
 
   return (
     <div>
-      <p className="eyebrow mb-2">Request access</p>
-      <h1 className="font-display text-[32px] font-extrabold leading-[1.05] tracking-[-0.025em] text-ink">
+      <h1 className="font-display text-[28px] font-bold leading-[1.15] tracking-[-0.025em] text-ink sm:text-[30px]">
         Create your account
       </h1>
-      <p className="mt-2.5 text-[15px] leading-relaxed text-ink-2">
-        New accounts are created with the <span className="font-semibold text-ink">Viewer</span>{' '}
-        role. An administrator can grant operator or admin access after you register.
+      <p className="mt-2 text-[14.5px] leading-relaxed text-ink-2">
+        New accounts start as viewers. An administrator can grant operator or admin access after you
+        register.
       </p>
 
       {formError ? (
         <div
           role="alert"
-          className="mt-5 flex items-start gap-2.5 border border-danger/50 bg-danger-soft/60 px-3.5 py-3 text-sm leading-relaxed text-ink"
+          className="mt-5 flex items-start gap-2.5 rounded-xl border border-danger/45 bg-danger-soft/75 px-3.5 py-3 text-sm leading-relaxed text-ink"
         >
           <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-danger" />
           <span className="break-words">{formError}</span>
@@ -129,6 +128,7 @@ export function RegisterPage() {
           hint="Lowercase letters, numbers, dot, dash or underscore."
           disabled={submitting}
           required
+          leading={<User aria-hidden="true" className="h-4 w-4" />}
         />
         <TextInput
           label="Email"
@@ -143,6 +143,7 @@ export function RegisterPage() {
           error={fieldErrors.email}
           disabled={submitting}
           required
+          leading={<Mail aria-hidden="true" className="h-4 w-4" />}
         />
         <TextInput
           label="Password"
@@ -155,6 +156,7 @@ export function RegisterPage() {
           error={fieldErrors.password}
           disabled={submitting}
           required
+          leading={<Lock aria-hidden="true" className="h-4 w-4" />}
         />
         {password.length > 0 ? (
           <ul className="grid gap-1 sm:grid-cols-1" aria-label="Password requirements">
@@ -186,6 +188,7 @@ export function RegisterPage() {
           error={fieldErrors.confirm}
           disabled={submitting}
           required
+          leading={<Lock aria-hidden="true" className="h-4 w-4" />}
         />
 
         <Button
@@ -200,13 +203,16 @@ export function RegisterPage() {
         </Button>
       </form>
 
-      <p className="mt-6 border-t border-rule pt-5 text-sm text-ink-2">
-        Already registered?{' '}
-        <Link to="/login" className="link-accent">
-          Sign in
-        </Link>
-        .
-      </p>
+      <div className="mt-6 border-t border-rule/75 pt-5 text-center text-sm text-ink-2">
+        <p>
+          Already registered?{' '}
+          <Link to="/login" className="link-accent">
+            Sign in
+          </Link>
+          .
+        </p>
+        <p className="mt-1 text-[12.5px] text-ink-3">New accounts start as viewers.</p>
+      </div>
     </div>
   );
 }

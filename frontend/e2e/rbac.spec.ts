@@ -71,7 +71,7 @@ test.describe('role-based access in the console', () => {
     await installMockBackend(page, { as: 'VIEWER' });
 
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /The AI proposes/i })).toBeVisible();
     await expect(page.getByText('Reviewer access required')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Open queue' })).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'View my pending executions' })).toBeVisible();

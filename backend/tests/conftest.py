@@ -41,6 +41,8 @@ DEFAULT_TEST_DB_URL = "postgresql+psycopg://postgres@127.0.0.1:55432/aegentix_te
 TEST_JWT_SECRET = "aegentix-test-secret-0123456789abcdef-0123456789abcdef"
 APP_TABLE_NAMES = (
     "audit_logs",
+    "notifications",
+    "password_reset_requests",
     "tool_executions",
     "approval_requests",
     "agent_executions",

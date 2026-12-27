@@ -87,6 +87,8 @@ async def csrf_protection_middleware(
     exempt_paths = {
         f"{api_prefix}/auth/login",
         f"{api_prefix}/auth/register",
+        f"{api_prefix}/auth/forgot-password",
+        f"{api_prefix}/auth/reset-password",
     }
     needs_csrf_check = method in UNSAFE_METHODS and path.startswith(api_prefix) and path not in exempt_paths
 

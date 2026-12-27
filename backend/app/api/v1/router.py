@@ -9,6 +9,8 @@ from app.api.v1.endpoints import (
     auth,
     dashboard,
     health,
+    notifications,
+    password_resets,
     settings,
     tools,
     users,
@@ -23,4 +25,6 @@ api_router.include_router(agent.router)
 api_router.include_router(approvals.router)
 api_router.include_router(audit.router)
 api_router.include_router(dashboard.router)
+api_router.include_router(notifications.router)
+api_router.include_router(password_resets.router)
 api_router.include_router(settings.router)

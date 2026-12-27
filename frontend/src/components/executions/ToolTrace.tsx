@@ -19,7 +19,7 @@ export function ToolTraceItem({
 }) {
   if (compact) {
     return (
-      <li className="border border-rule bg-paper/80 px-3 py-2">
+      <li className="glass-secondary rounded-xl px-3.5 py-2.5">
         <div className="flex flex-wrap items-center justify-between gap-1.5">
           <span className="inline-flex min-w-0 items-center gap-1.5">
             <Wrench aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-ink-3" />
@@ -46,8 +46,8 @@ export function ToolTraceItem({
   }
 
   return (
-    <li className="border border-rule bg-paper-2" data-testid={`tool-trace-${tool.id}`}>
-      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-rule px-4 py-3">
+    <li className="glass-primary overflow-hidden" data-testid={`tool-trace-${tool.id}`}>
+      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-rule/75 px-5 py-3.5">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <Wrench aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-3" />
@@ -75,7 +75,7 @@ export function ToolTraceItem({
         {tool.error_code || tool.error_message ? (
           <div
             role="alert"
-            className="border border-danger/45 bg-danger-soft/50 px-3 py-2.5 text-sm leading-relaxed"
+            className="rounded-xl border border-danger/40 bg-danger-soft/65 px-3.5 py-2.5 text-sm leading-relaxed"
           >
             <p className="font-display text-[13px] font-bold text-ink">
               {tool.error_code ? (

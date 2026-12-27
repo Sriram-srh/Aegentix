@@ -8,8 +8,8 @@ test.describe('dashboard and settings', () => {
     await installMockBackend(page, { as: 'ADMIN' });
 
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
-    await expect(page.getByText('Signed in as').first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: /The AI proposes/i })).toBeVisible();
+    await expect(page.getByText('Welcome back,').first()).toBeVisible();
 
     const metrics = page.getByRole('region', { name: 'Key metrics' });
     await expect(metrics).toContainText('My executions');
@@ -20,7 +20,7 @@ test.describe('dashboard and settings', () => {
 
     // Recent executions and pending approval from the mock.
     await expect(page.getByText('Find onboarding notes.').first()).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Awaiting your review' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Approval queue/i })).toBeVisible();
     await expect(page.getByText('delete_record').first()).toBeVisible();
     await expect(page.getByText('Obsolete vendor draft').first()).toBeVisible();
 
@@ -80,7 +80,7 @@ test.describe('dashboard and settings', () => {
     await expect(html).toHaveClass(wasDark ? /^(?!.*dark).*$/ : /\bdark\b/);
 
     await page.reload();
-    await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /The AI proposes/i })).toBeVisible();
     await expect(html).toHaveClass(wasDark ? /^(?!.*dark).*$/ : /\bdark\b/);
   });
 });

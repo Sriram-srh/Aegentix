@@ -55,6 +55,14 @@ class ApprovalStatus(StrEnum):
     FAILED = "FAILED"
 
 
+class PasswordResetStatus(StrEnum):
+    PENDING = "PENDING"
+    APPROVED = "APPROVED"
+    REJECTED = "REJECTED"
+    COMPLETED = "COMPLETED"
+    EXPIRED = "EXPIRED"
+
+
 class ToolExecutionStatus(StrEnum):
     AWAITING_APPROVAL = "AWAITING_APPROVAL"
     EXECUTING = "EXECUTING"

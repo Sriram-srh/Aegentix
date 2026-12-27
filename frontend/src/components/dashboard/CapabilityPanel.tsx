@@ -1,4 +1,4 @@
-import { Check, Minus } from 'lucide-react';
+import { Check, Minus, ShieldCheck } from 'lucide-react';
 import type { DashboardSummary } from '../../types/dashboard';
 
 interface Capability {
@@ -33,25 +33,29 @@ export function CapabilityPanel({ summary }: { summary: DashboardSummary }) {
   ];
 
   return (
-    <section aria-labelledby="capabilities-heading" className="border border-rule bg-paper-2">
-      <div className="border-b border-rule px-4 py-3.5 sm:px-5">
-        <p className="eyebrow mb-1">Authorization</p>
-        <h2 id="capabilities-heading" className="font-display text-base font-bold text-ink">
-          What your role can do
-        </h2>
+    <section aria-labelledby="capabilities-heading" className="glass-primary overflow-hidden">
+      <div className="flex items-center gap-2.5 border-b border-rule/75 px-5 py-4">
+        <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-ok-soft text-ok">
+          <ShieldCheck aria-hidden="true" className="h-4 w-4" />
+        </span>
+        <div>
+          <h2 id="capabilities-heading" className="font-display text-[17px] font-semibold text-ink">
+            What your role can do
+          </h2>
+        </div>
       </div>
-      <ul className="grid grid-cols-1 gap-px bg-rule sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 p-5 sm:grid-cols-2">
         {capabilities.map((capability) => (
-          <li
+          <div
             key={capability.label}
-            className="flex items-start gap-2.5 bg-paper-2 px-4 py-3 sm:px-5"
+            className="glass-secondary flex items-start gap-3 rounded-2xl p-3.5"
           >
             <span
               aria-hidden="true"
-              className={`mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center border ${
+              className={`mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg ${
                 capability.enabled
-                  ? 'border-ok/50 bg-ok-soft text-ok'
-                  : 'border-rule bg-paper-3 text-ink-3'
+                  ? 'bg-ok-soft text-ok'
+                  : 'bg-paper-3 text-ink-3'
               }`}
             >
               {capability.enabled ? (
@@ -67,12 +71,12 @@ export function CapabilityPanel({ summary }: { summary: DashboardSummary }) {
                   {capability.enabled ? ' — enabled' : ' — not available'}
                 </span>
               </p>
-              <p className="text-[12.5px] leading-snug text-ink-3">{capability.detail}</p>
+              <p className="mt-0.5 text-[12px] leading-snug text-ink-3">{capability.detail}</p>
             </div>
-          </li>
+          </div>
         ))}
-      </ul>
-      <p className="border-t border-rule px-4 py-2.5 text-[12px] text-ink-3 sm:px-5">
+      </div>
+      <p className="border-t border-rule/70 bg-paper-3/30 px-5 py-2.5 text-[12px] text-ink-3">
         Capabilities are reported by the backend and re-checked on every request.
       </p>
     </section>

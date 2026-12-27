@@ -107,8 +107,10 @@ export function UsersPage() {
         }
       />
 
-      <div className="mb-5 flex items-start gap-3 border border-rule-strong bg-paper-2 px-4 py-3.5 text-sm leading-relaxed text-ink-2">
-        <UsersIcon aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+      <div className="glass-primary mb-5 flex items-start gap-3 px-5 py-4 text-sm leading-relaxed text-ink-2">
+        <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
+          <UsersIcon aria-hidden="true" className="h-4 w-4" />
+        </span>
         <p>
           <span className="font-semibold text-ink">Safeguards enforced by the server:</span> you
           cannot change your own role or deactivate your own account, and the platform always keeps
@@ -117,7 +119,7 @@ export function UsersPage() {
       </div>
 
       {/* Filters */}
-      <div className="mb-4 grid grid-cols-1 gap-3 border border-rule bg-paper-2 p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-end">
+      <div className="glass-primary mb-5 grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-end">
         <TextInput
           label="Search users"
           type="search"
@@ -167,7 +169,7 @@ export function UsersPage() {
         </Button>
       </div>
 
-      <section aria-label="Users" className="border border-rule bg-paper-2">
+      <section aria-label="Users" className="glass-primary overflow-hidden">
         {loading && !data ? (
           <div className="p-5">
             <LoadingState label="Loading users…" rows={5} />

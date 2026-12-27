@@ -108,7 +108,7 @@ export function Modal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[60] flex items-end justify-center bg-ink/55 p-0 backdrop-blur-[2px] sm:items-center sm:p-6"
+      className="fixed inset-0 z-[60] flex items-end justify-center bg-ink/40 p-0 backdrop-blur-sm sm:items-center sm:p-6"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !busy) onClose();
       }}
@@ -120,9 +120,9 @@ export function Modal({
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
-        className={`max-h-[92vh] w-full overflow-y-auto border border-rule-strong bg-paper-2 shadow-lift outline-none animate-fade-up ${SIZES[size]}`}
+        className={`glass-floating max-h-[92vh] w-full overflow-y-auto rounded-t-[24px] sm:rounded-[24px] outline-none animate-fade-up ${SIZES[size]}`}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-rule px-5 py-4">
+        <div className="flex items-start justify-between gap-4 border-b border-rule/75 px-6 py-4">
           <div className="min-w-0">
             <h2 id={titleId} className="font-display text-lg font-bold leading-snug text-ink">
               {title}
@@ -138,14 +138,14 @@ export function Modal({
             onClick={onClose}
             disabled={busy}
             aria-label="Close dialog"
-            className="rounded-sm p-1.5 text-ink-3 transition-colors hover:bg-paper-3 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50"
+            className="rounded-xl p-1.5 text-ink-3 transition-colors hover:bg-paper-3/80 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50"
           >
             <X aria-hidden="true" className="h-4 w-4" />
           </button>
         </div>
-        <div className="px-5 py-4">{children}</div>
+        <div className="px-6 py-5">{children}</div>
         {footer ? (
-          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-rule bg-paper px-5 py-3.5">
+          <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-rule/75 bg-paper-3/45 px-6 py-4">
             {footer}
           </div>
         ) : null}
